@@ -2,6 +2,14 @@
 
 All notable changes to Dockline. Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.14.1
+
+### Fixed
+- A window in full screen (F11 in a browser, a video, a game) now hides the dock and the top bar on its monitor even when it doesn't have focus, and also when it went full screen without a change of focus (F11). Resting the mouse on the screen edge brings the bar up over it, as before.
+
+### Changed
+- Every version is now published on the Releases page as soon as it is built, instead of waiting as a draft.
+
 ## 0.14.0
 
 ### Changed

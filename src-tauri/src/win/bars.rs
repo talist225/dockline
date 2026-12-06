@@ -327,7 +327,7 @@ fn setup(window: WebviewWindow) {
     // A new bar can change how the others stack: place everyone again.
     relayout_all();
 
-    let hidden = fullscreen::current().as_deref() == Some(monitor.as_str());
+    let hidden = fullscreen::is_fullscreen(&monitor);
     let auto_hidden = hide_mode(kind, &cfg) == config::DockHideMode::Always;
     if let Ok(mut bars) = BARS.lock() {
         if let Some(bar) = bars.iter_mut().find(|bar| bar.hwnd == raw) {
@@ -527,11 +527,12 @@ pub fn set_dock_width(label: &str, width: f64) {
     }
 }
 
-/// Hide the bars on the monitor that shows a full-screen app; show the rest.
-pub fn set_fullscreen_monitor(device: Option<String>) {
+/// Hide the bars on every monitor that shows a full-screen window; show the
+/// rest. A hidden bar still comes up when the mouse rests on its edge.
+pub fn set_fullscreen_monitors(devices: Vec<String>) {
     if let Ok(mut bars) = BARS.lock() {
         for bar in bars.iter_mut().filter(|bar| bar.hwnd != 0) {
-            let hide = device.as_deref() == Some(bar.monitor.as_str());
+            let hide = devices.iter().any(|device| *device == bar.monitor);
             if hide != bar.fullscreen_hidden {
                 bar.fullscreen_hidden = hide;
                 bar.revealed = false;

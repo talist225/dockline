@@ -1,4 +1,5 @@
-# Builds the Windows installer and attaches it to a draft GitHub release.
+# Builds the Windows installer and publishes it as a GitHub release, so every
+# version shows on the Releases page (and in Dockline's update check).
 #
 # Runs when a version tag is pushed (git tag v0.14.0 && git push origin v0.14.0),
 # or by hand from the Actions tab for a tag that already exists.
@@ -47,5 +48,5 @@ jobs:
           tagName: ${{ env.TAG }}
           releaseName: Dockline ${{ env.TAG }}
           releaseBody: See [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/${{ env.TAG }}/CHANGELOG.md) for what changed.
-          releaseDraft: true
+          releaseDraft: false
           prerelease: false

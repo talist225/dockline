@@ -83,7 +83,7 @@ git tag v0.14.0
 git push origin v0.14.0
 ```
 
-GitHub Actions builds the installer and opens a draft release with it attached. Review it, then publish.
+GitHub Actions builds the installer and publishes the release with it attached, so it shows on the Releases page and in Dockline's update check a few minutes later.
 
 ## How it works
 
