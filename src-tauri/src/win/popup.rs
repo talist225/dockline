@@ -116,7 +116,7 @@ pub fn apply_material(cfg: &crate::config::Config) {
     let Some(window) = app.get_webview_window(LABEL) else { return };
     match cfg.theme.material {
         crate::config::Material::Acrylic => {
-            let tint = if super::is_light(cfg) { (246, 245, 250, 130) } else { (18, 16, 38, 90) };
+            let tint = if super::is_light(cfg) { (246, 245, 250, 130) } else { (16, 17, 20, 90) };
             let _ = window_vibrancy::apply_acrylic(&window, Some(tint));
         }
         crate::config::Material::Solid => {

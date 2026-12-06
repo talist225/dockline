@@ -26,7 +26,7 @@ export type WidgetRef = {
 };
 
 export type TopBarMode = "bar" | "collapsed";
-export type HandleItem = "clock" | "date" | "media" | "status" | "performance" | "notifications";
+export type HandleItem = "clock" | "date" | "media" | "status" | "performance" | "notifications" | "ai";
 export const HANDLE_ITEMS: { id: HandleItem; label: string; hint: string }[] = [
   { id: "clock", label: "שעה", hint: "08:30" },
   { id: "date", label: "תאריך", hint: "שבת 5.12" },
@@ -34,6 +34,7 @@ export const HANDLE_ITEMS: { id: HandleItem; label: string; hint: string }[] = [
   { id: "status", label: "רשת, שמע וסוללה", hint: "גלגלת מעל הידית משנה עוצמה" },
   { id: "performance", label: "מעבד וזיכרון", hint: "עומס נוכחי" },
   { id: "notifications", label: "התראות", hint: "פעמון" },
+  { id: "ai", label: "שימוש ב-AI", hint: "Claude, Codex: כמה מהמכסה נוצל" },
 ];
 export type ThemeStyle = "glass" | "minimal" | "pro";
 export type Appearance = "dark" | "light" | "auto";
@@ -85,6 +86,13 @@ export type Config = {
     /** Win+1..9, Win+0 open the dock's apps. */
     shortcuts: boolean;
     zones: { start: WidgetRef[]; end: WidgetRef[] };
+  };
+  /** AI plan usage in the top bar. */
+  aiUsage: {
+    /** Which plans to follow, in order ("claude", "codex"). */
+    providers: string[];
+    /** What the island shows: the short window (5 hours) or the week. */
+    islandWindow: "short" | "week";
   };
 };
 
@@ -242,8 +250,8 @@ export function applyTheme(config: Config, blurActive: boolean, colors: SystemCo
   const reduce = window.matchMedia("(prefers-reduced-transparency: reduce)").matches;
   const barAlpha = reduce ? 1 : blurActive ? t.barOpacity : Math.max(t.barOpacity, 0.88);
   const dockAlpha = reduce ? 1 : t.dockOpacity;
-  root.setProperty("--bar-fill", light ? `rgba(246, 245, 250, ${barAlpha})` : `rgba(26, 23, 54, ${barAlpha})`);
-  root.setProperty("--dock-fill", light ? `rgba(248, 247, 252, ${dockAlpha})` : `rgba(22, 20, 46, ${dockAlpha})`);
+  root.setProperty("--bar-fill", light ? `rgba(246, 245, 250, ${barAlpha})` : `rgba(20, 21, 25, ${barAlpha})`);
+  root.setProperty("--dock-fill", light ? `rgba(248, 247, 252, ${dockAlpha})` : `rgba(20, 21, 25, ${dockAlpha})`);
   root.setProperty("--dock-icon", `${config.dock.iconSize}px`);
   root.setProperty("--dock-hover-scale", String(config.dock.hoverScale));
   document.documentElement.dataset.material = t.material;

@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { listen } from "@tauri-apps/api/event";
-import { native, type MediaInfo, type SystemColors, type SystemStatus, type TrayIcon } from "./native";
+import { native, type AiUsageSnapshot, type MediaInfo, type SystemColors, type SystemStatus, type TrayIcon } from "./native";
 
 /**
  * One live value per window, shared by every widget that shows it.
@@ -47,6 +47,14 @@ export const mediaStore = liveValue<MediaInfo | null>(null, "media-changed", nat
 export const statusStore = liveValue<SystemStatus>(EMPTY_STATUS, "system-changed", native.getSystemStatus);
 
 export const trayStore = liveValue<TrayIcon[]>([], "tray-changed", native.getTray);
+
+const NO_USAGE: AiUsageSnapshot = { providers: [] };
+export const aiUsageStore = liveValue<AiUsageSnapshot>(NO_USAGE, "ai-usage-changed", native.getAiUsage);
+
+/** AI plan usage (Claude Code, Codex), live. */
+export function useAiUsage(): AiUsageSnapshot {
+  return useSyncExternalStore(aiUsageStore.subscribe, aiUsageStore.get);
+}
 
 export function useTray(): TrayIcon[] {
   return useSyncExternalStore(trayStore.subscribe, trayStore.get);

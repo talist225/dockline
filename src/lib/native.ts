@@ -32,6 +32,27 @@ export type MediaInfo = {
   art: string | null;
 };
 
+/** One quota window of an AI plan (5 hours, a week...). */
+export type AiUsageWindow = {
+  minutes: number;
+  usedPercent: number;
+  /** RFC 3339 (Claude) or Unix seconds (Codex). */
+  resetsAt: string | null;
+  resetsAtUnix: number | null;
+};
+
+export type AiUsageState = "loading" | "ready" | "signIn" | "unavailable";
+
+export type AiProviderUsage = {
+  id: string;
+  state: AiUsageState;
+  windows: AiUsageWindow[];
+  /** Unix ms of the last good reading. */
+  fetchedAt: number | null;
+};
+
+export type AiUsageSnapshot = { providers: AiProviderUsage[] };
+
 export type SystemStatus = {
   cpu: number;
   ram: number;
@@ -107,6 +128,8 @@ export const native = {
   getMedia: () => invoke<MediaInfo | null>("get_media"),
   mediaControl: (action: MediaAction) => invoke<void>("media_control", { action }),
   getSystemStatus: () => invoke<SystemStatus>("get_system_status"),
+  getAiUsage: () => invoke<AiUsageSnapshot>("get_ai_usage"),
+  refreshAiUsage: () => invoke<void>("refresh_ai_usage"),
   setVolume: (level: number) => invoke<void>("set_volume", { level }),
   setMute: (muted: boolean) => invoke<void>("set_mute", { muted }),
   openWindowsSettings: (page: SettingsPage) => invoke<void>("open_windows_settings", { page }),

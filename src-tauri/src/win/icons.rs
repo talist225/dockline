@@ -163,12 +163,65 @@ fn render_icon(exe: &str, px: u32) -> Option<Vec<u8>> {
         let is_exe = exe.to_ascii_lowercase().ends_with(".exe");
         if is_exe { extract_rgba(exe, ask) } else { None }
     })?;
+    let (width, height, rgba) = trim_padding(width, height, rgba);
     if width <= px || height <= px || width != height {
         // Nothing bigger to cut from (or an odd shape): send what there is.
         return encode_png(&rgba, width, height);
     }
     let resized = resize_area(&rgba, width, height, px, px);
     encode_png(&resized, px, px)
+}
+
+/// An app with no big icon (Cursor, many small tools) gets its 32 or 48 px
+/// icon drawn in the middle of an empty 256 px canvas, which the dock then
+/// shows as a speck. When the drawn part is that small, cut the canvas down
+/// to it (as a square, with a little room); the UI scales it up.
+pub(crate) fn trim_padding(width: u32, height: u32, rgba: Vec<u8>) -> (u32, u32, Vec<u8>) {
+    let (w, h) = (width as usize, height as usize);
+    if rgba.len() < w * h * 4 || w < 64 || h < 64 {
+        return (width, height, rgba);
+    }
+    let (mut left, mut top, mut right, mut bottom) = (w, h, 0usize, 0usize);
+    for y in 0..h {
+        for x in 0..w {
+            if rgba[(y * w + x) * 4 + 3] > 8 {
+                left = left.min(x);
+                right = right.max(x + 1);
+                top = top.min(y);
+                bottom = bottom.max(y + 1);
+            }
+        }
+    }
+    if right <= left || bottom <= top {
+        return (width, height, rgba);
+    }
+    let drawn = (right - left).max(bottom - top);
+    // A real big icon fills most of its canvas (with its own margin).
+    if drawn * 10 >= w.min(h) * 7 {
+        return (width, height, rgba);
+    }
+    let side = ((drawn as f64 * 1.08).round() as usize).max(1);
+    let cx2 = left + right; // twice the center, to stay in integers
+    let cy2 = top + bottom;
+    let x0 = cx2 as isize / 2 - side as isize / 2;
+    let y0 = cy2 as isize / 2 - side as isize / 2;
+    let mut out = vec![0u8; side * side * 4];
+    for y in 0..side {
+        let sy = y0 + y as isize;
+        if sy < 0 || sy >= h as isize {
+            continue;
+        }
+        for x in 0..side {
+            let sx = x0 + x as isize;
+            if sx < 0 || sx >= w as isize {
+                continue;
+            }
+            let from = (sy as usize * w + sx as usize) * 4;
+            let to = (y * side + x) * 4;
+            out[to..to + 4].copy_from_slice(&rgba[from..from + 4]);
+        }
+    }
+    (side as u32, side as u32, out)
 }
 
 /// Old-school extraction, for exes the shell can't give an image of.
@@ -266,7 +319,10 @@ mod disk {
             .ok()
             .and_then(|t| t.duration_since(SystemTime::UNIX_EPOCH).ok())
             .map(|d| d.as_secs());
-        let name = format!("{:016x}-{px}.png", hash(&format!("{}|{}", exe.to_lowercase(), stamp.unwrap_or(0))));
+        // "v2": icons drawn small on a big canvas are trimmed now; older
+        // cached copies of those must not come back.
+        let key = format!("v2|{}|{}", exe.to_lowercase(), stamp.unwrap_or(0));
+        let name = format!("{:016x}-{px}.png", hash(&key));
         Some((dir()?.join(name), stamp.is_some()))
     }
 
@@ -427,5 +483,34 @@ mod tests {
         let out = super::resize_area(&src, 2, 2, 1, 1);
         assert_eq!(&out[..3], &[255, 0, 0]);
         assert_eq!(out[3], 128);
+    }
+
+    fn canvas(side: usize, from: usize, to: usize) -> Vec<u8> {
+        let mut rgba = vec![0u8; side * side * 4];
+        for y in from..to {
+            for x in from..to {
+                rgba[(y * side + x) * 4..(y * side + x) * 4 + 4].copy_from_slice(&[10, 20, 30, 255]);
+            }
+        }
+        rgba
+    }
+
+    #[test]
+    fn trim_padding_cuts_a_small_icon_out_of_a_big_canvas() {
+        // A 48 px icon in the middle of 256 (what the shell gives for Cursor).
+        let (w, h, out) = super::trim_padding(256, 256, canvas(256, 104, 152));
+        assert_eq!((w, h), (52, 52));
+        assert_eq!(out.len(), 52 * 52 * 4);
+        // The icon sits in the middle, with its color intact.
+        let middle = (26 * 52 + 26) * 4;
+        assert_eq!(&out[middle..middle + 4], &[10, 20, 30, 255]);
+        assert_eq!(out[3], 0);
+    }
+
+    #[test]
+    fn trim_padding_leaves_real_big_icons_alone() {
+        // Fills 224 of 256: a normal big icon with its own margin.
+        let (w, h, _) = super::trim_padding(256, 256, canvas(256, 16, 240));
+        assert_eq!((w, h), (256, 256));
     }
 }

@@ -143,6 +143,18 @@ pub fn get_system_status() -> system::SystemStatus {
     system::current()
 }
 
+/// AI plan usage as last read (see ai_usage.rs).
+#[tauri::command]
+pub fn get_ai_usage() -> super::ai_usage::Snapshot {
+    super::ai_usage::current()
+}
+
+/// Read AI plan usage again now (the panel's refresh button).
+#[tauri::command]
+pub fn refresh_ai_usage() {
+    super::ai_usage::refresh();
+}
+
 /// Volume 0-100. Async: audio calls never block the UI thread.
 #[tauri::command]
 pub async fn set_volume(level: f64) {

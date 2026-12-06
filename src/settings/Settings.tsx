@@ -12,12 +12,14 @@ import { Card, Row, Segmented, Slider, Toggle } from "./controls";
 import WidgetsEditor from "./WidgetsEditor";
 import UpdateCheck from "./UpdateCheck";
 import DockPreview from "./DockPreview";
+import AiUsageSettings from "./AiUsageSettings";
 
-type Section = "look" | "topBar" | "dock" | "widgets" | "tray" | "monitors" | "general";
+type Section = "look" | "topBar" | "ai" | "dock" | "widgets" | "tray" | "monitors" | "general";
 
 const SECTIONS: { id: Section; label: string }[] = [
   { id: "look", label: "מראה" },
   { id: "topBar", label: "שורה עליונה" },
+  { id: "ai", label: "שימוש ב-AI" },
   { id: "dock", label: "Dock" },
   { id: "widgets", label: "ווידג'טים" },
   { id: "tray", label: "מגש" },
@@ -420,6 +422,7 @@ export default function Settings({ config: live }: { config: Config }) {
           </Card>
         )}
 
+        {section === "ai" && <AiUsageSettings config={config} update={update} />}
         {section === "widgets" && <WidgetsEditor config={config} update={update} />}
 
         {section === "monitors" && (

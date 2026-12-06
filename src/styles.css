@@ -3,8 +3,8 @@
 @theme {
   --font-ui: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --font-mono: "Cascadia Mono", "Cascadia Code", Consolas, monospace;
-  --color-ink: #f1effa;
-  --color-muted: #a9a5c4;
+  --color-ink: #f5f5f7;
+  --color-muted: #a1a2ad;
   --color-accent: #a99bff;
 }
 
@@ -13,19 +13,19 @@
 :root {
   color-scheme: dark;
   /* Top bar: Windows acrylic does the blur, the page adds a light tint. */
-  --bar-fill: rgba(18, 16, 38, 0.18);
+  --bar-fill: rgba(16, 17, 20, 0.18);
   --bar-border: rgba(255, 255, 255, 0.1);
   /* Dock: drawn in CSS (no OS blur), so it is more opaque. */
-  --dock-fill: rgba(22, 20, 46, 0.86);
+  --dock-fill: rgba(20, 21, 25, 0.86);
 }
 :root[data-material="solid"] {
-  --bar-fill: #1a1736;
+  --bar-fill: #17181c;
 }
 @media (prefers-reduced-transparency: reduce) {
   :root {
-    --bar-fill: #1a1736;
-    --dock-fill: #1a1736;
-    --popup-fill: #1a1736;
+    --bar-fill: #17181c;
+    --dock-fill: #17181c;
+    --popup-fill: #17181c;
   }
 }
 
@@ -43,15 +43,15 @@
   --glass-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0) 45%);
   --glass-inner: inset 0 var(--hair) 0 rgba(255, 255, 255, 0.07);
   --card-fill: rgba(255, 255, 255, 0.045);
-  --card-stroke: rgba(255, 255, 255, 0.08);
-  --card-radius: 14px;
-  --popup-fill: rgba(22, 20, 46, 0.94);
+  --card-stroke: rgba(255, 255, 255, 0.075);
+  --card-radius: 16px;
+  --popup-fill: rgba(18, 19, 23, 0.94);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 /* With acrylic behind the popup, the page only tints it. */
 :root[data-material="acrylic"][data-window="popup"] {
-  --popup-fill: rgba(20, 18, 42, 0.5);
+  --popup-fill: rgba(14, 15, 18, 0.6);
 }
 /* Minimal: flat, quiet, no lit edges. */
 :root[data-style="minimal"] {
@@ -110,7 +110,7 @@
 @media (prefers-reduced-transparency: reduce) {
   :root,
   :root[data-material="acrylic"][data-window="popup"] {
-    --popup-fill: #1a1736;
+    --popup-fill: #17181c;
   }
 }
 /* Interactive cards lift a little toward the light. */
@@ -460,7 +460,137 @@ body {
 :root[data-light] .border-white\/\[\.06\] { border-color: rgba(28, 24, 56, 0.07); }
 :root[data-light] .border-white\/\[\.07\] { border-color: rgba(28, 24, 56, 0.08); }
 
-/* ---- collapsed handle ---- */
+/* ---- collapsed handle: the island ----
+   A near-black island that hangs from the screen edge, with curved
+   shoulders that melt into it (like a notch). It stays dark in light mode
+   too, so its colors are its own. */
+@property --island-fill {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: rgba(10, 11, 13, 0.94);
+}
+.island {
+  --island-fill: rgba(10, 11, 13, 0.94);
+  --ear: 10px;
+  --color-ink: #f5f5f7;
+  --color-muted: #9fa0aa;
+  color: var(--color-ink);
+  position: relative;
+  height: 100%;
+  background: var(--island-fill);
+  transition: --island-fill 180ms var(--ease-out);
+}
+.island:hover {
+  --island-fill: rgba(28, 29, 34, 0.96);
+}
+/* Hanging from an edge: square where it meets the edge, round away from it. */
+.island[data-flush] {
+  margin-inline: var(--ear);
+  width: calc(100% - 2 * var(--ear));
+  border-radius: 0 0 15px 15px;
+  box-shadow: inset 0 calc(-1 * var(--hair)) 0 rgba(255, 255, 255, 0.07);
+}
+.island[data-flush][data-edge="bottom"] {
+  border-radius: 15px 15px 0 0;
+  box-shadow: inset 0 var(--hair) 0 rgba(255, 255, 255, 0.07);
+}
+/* The shoulders: a square of island color with a quarter circle cut out. */
+.island[data-flush]::before,
+.island[data-flush]::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  width: var(--ear);
+  height: var(--ear);
+  pointer-events: none;
+}
+.island[data-flush]::before {
+  left: calc(-1 * var(--ear));
+  background: radial-gradient(circle at 0 100%, transparent calc(var(--ear) - 0.6px), var(--island-fill) var(--ear));
+}
+.island[data-flush]::after {
+  right: calc(-1 * var(--ear));
+  background: radial-gradient(circle at 100% 100%, transparent calc(var(--ear) - 0.6px), var(--island-fill) var(--ear));
+}
+.island[data-flush][data-edge="bottom"]::before,
+.island[data-flush][data-edge="bottom"]::after {
+  top: auto;
+  bottom: 0;
+}
+.island[data-flush][data-edge="bottom"]::before {
+  background: radial-gradient(circle at 0 0, transparent calc(var(--ear) - 0.6px), var(--island-fill) var(--ear));
+}
+.island[data-flush][data-edge="bottom"]::after {
+  background: radial-gradient(circle at 100% 0, transparent calc(var(--ear) - 0.6px), var(--island-fill) var(--ear));
+}
+/* Past the dock it floats: a capsule with a hairline. */
+.island:not([data-flush]) {
+  width: 100%;
+  border-radius: 999px;
+  border: var(--hair) solid rgba(255, 255, 255, 0.09);
+}
+.island-value {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+/* A usage ring (Muelle style): a dim track and an arc that fills. */
+.gauge circle {
+  fill: none;
+  stroke-width: 2.6;
+}
+.gauge .gauge-track {
+  stroke: rgba(255, 255, 255, 0.16);
+}
+.gauge .gauge-arc {
+  stroke-linecap: round;
+  transition: stroke-dasharray 420ms var(--ease-out);
+}
+/* A usage bar for the panel's cards. */
+.meter {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+.meter > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  transition: width 420ms var(--ease-out);
+}
+:root[data-light] .meter {
+  background: rgba(28, 24, 56, 0.1);
+}
+:root[data-light] .gauge .gauge-track {
+  stroke: rgba(28, 24, 56, 0.14);
+}
+.panel-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding-inline: 12px;
+  border-radius: 999px;
+  border: var(--hair) solid var(--card-stroke);
+  background: var(--card-fill);
+  font-size: 12px;
+  font-weight: 600;
+  transition: background-color 160ms var(--ease-out);
+}
+.panel-pill:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+.icon-tile {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+}
+
 .handle-eq {
   display: inline-flex;
   align-items: flex-end;

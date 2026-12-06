@@ -1,13 +1,20 @@
 //! Small window tweaks: round corners from DWM and no Alt+Tab entry.
 
 use windows::Win32::Foundation::HWND;
-use windows::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND, DWM_WINDOW_CORNER_PREFERENCE};
+use windows::Win32::Graphics::Dwm::{
+    DwmSetWindowAttribute, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_DONOTROUND, DWMWCP_ROUND, DWM_WINDOW_CORNER_PREFERENCE,
+};
 use windows::Win32::UI::WindowsAndMessaging::{
     GetWindowLongPtrW, SetWindowLongPtrW, GWL_EXSTYLE, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
 };
 
 pub fn round_corners(hwnd: HWND) {
-    let preference: DWM_WINDOW_CORNER_PREFERENCE = DWMWCP_ROUND;
+    set_round_corners(hwnd, true);
+}
+
+/// Windows' rounded corners on or off (off for windows that draw their own shape).
+pub fn set_round_corners(hwnd: HWND, round: bool) {
+    let preference: DWM_WINDOW_CORNER_PREFERENCE = if round { DWMWCP_ROUND } else { DWMWCP_DONOTROUND };
     unsafe {
         let _ = DwmSetWindowAttribute(
             hwnd,

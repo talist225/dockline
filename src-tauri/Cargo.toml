@@ -1,6 +1,6 @@
 [package]
 name = "dockline"
-version = "0.14.1"
+version = "0.15.0"
 description = "A glass dock and top bar for Windows"
 authors = ["talist225"]
 license = "MIT"
@@ -34,6 +34,7 @@ windows = { version = "0.62", features = [
   "Win32_Media_Audio",
   "Win32_Media_Audio_Endpoints",
   "Win32_NetworkManagement_WiFi",
+  "Win32_Networking_WinHttp",
   "Win32_Networking_NetworkListManager",
   "Win32_Security",
   "Win32_Storage_EnhancedStorage",

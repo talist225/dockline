@@ -134,7 +134,9 @@ fn layout(kind: Kind, monitor: &str, dock_width: f64, cfg: &Config) -> Layout {
             monitor: monitor.to_string(),
             edge: edge(cfg.top_bar.position),
             bar_height: config::HANDLE_HEIGHT,
-            margin: config::HANDLE_MARGIN,
+            // Alone on its edge it hangs from it, an island with curved
+            // shoulders; past the dock it floats with a little room.
+            margin: if stacked { config::HANDLE_MARGIN } else { 0.0 },
             // The handle reports its width as its items change.
             width: Some(if dock_width >= 40.0 && dock_width <= 900.0 { dock_width } else { config::HANDLE_WIDTH }),
             offset: if stacked { cfg.dock_thickness() } else { 0.0 },
@@ -314,7 +316,6 @@ fn setup(window: WebviewWindow) {
 
     window_style::hide_from_alt_tab(hwnd);
     if kind == Kind::Top {
-        window_style::round_corners(hwnd);
         apply_material(&window, &cfg);
     }
     if kind == Kind::Dock {
@@ -347,11 +348,18 @@ fn setup(window: WebviewWindow) {
 fn apply_material(window: &WebviewWindow, cfg: &Config) {
     // Islands float apart: the blur would fill the gaps between them, so
     // that style draws its own surfaces.
-    let islands = cfg.top_bar.style == config::BarStyle::Islands && !cfg.collapsed();
+    // The collapsed handle is an island too: its curved shoulders reach
+    // past its body, which blur (filling the whole window) can't follow.
+    let islands = cfg.top_bar.style == config::BarStyle::Islands || cfg.collapsed();
     let material = if islands { &Material::Solid } else { &cfg.theme.material };
+    // Windows' own rounding would clip the island's shoulders; the page
+    // draws every shape itself then.
+    if let Ok(handle) = window.hwnd() {
+        window_style::set_round_corners(to_hwnd(handle.0 as isize), !cfg.collapsed());
+    }
     let on = match material {
         Material::Acrylic => {
-            let tint = if super::is_light(cfg) { (246, 245, 250, 150) } else { (18, 16, 38, 110) };
+            let tint = if super::is_light(cfg) { (246, 245, 250, 150) } else { (16, 17, 20, 110) };
             window_vibrancy::apply_acrylic(window, Some(tint)).is_ok()
         }
         Material::Solid => {
@@ -755,9 +763,9 @@ fn slide_plan(raw: isize) -> Option<(RECT, RECT, bool, i32)> {
     let monitor = monitors::find(&device)?;
     let home = super::slide::home_of(raw).or_else(|| rect_of(raw))?;
     let cfg = config::current();
-    let height = home.bottom - home.top;
-    // The handle is a pill; the full bar has Windows' rounded corners.
-    let round = if cfg.collapsed() { height } else { (16.0 * monitor.scale).round() as i32 };
+    // The handle draws its own shape (transparent around it); the full bar
+    // has Windows' rounded corners.
+    let round = if cfg.collapsed() { 0 } else { (16.0 * monitor.scale).round() as i32 };
     Some((home, monitor.rect, cfg.top_bar.position == BarEdge::Top, round))
 }
 

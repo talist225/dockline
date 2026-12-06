@@ -111,7 +111,7 @@ impl Default for Theme {
 }
 
 /// Current settings format. Older files are upgraded on load.
-pub const VERSION: u32 = 4;
+pub const VERSION: u32 = 5;
 
 /// One widget placed in a zone.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -188,11 +188,32 @@ pub enum TopBarMode {
 }
 
 /// What the collapsed handle can show.
-pub const HANDLE_ITEMS: [&str; 6] = ["clock", "date", "media", "status", "performance", "notifications"];
+pub const HANDLE_ITEMS: [&str; 7] = ["clock", "date", "media", "status", "performance", "notifications", "ai"];
+
+/// The AI plans we know how to read.
+pub const AI_PROVIDERS: [&str; 2] = ["claude", "codex"];
+
+/// AI plan usage (Claude Code, Codex) in the top bar.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct AiUsageConfig {
+    /// Which plans to follow, in the order they show ("claude", "codex").
+    pub providers: Vec<String>,
+    /// What the island shows for each: the short window ("short", 5 hours)
+    /// or the week ("week").
+    pub island_window: String,
+}
+
+impl Default for AiUsageConfig {
+    fn default() -> Self {
+        Self { providers: vec!["claude".into()], island_window: "short".into() }
+    }
+}
 
 /// Size of the collapsed handle (logical px).
 pub const HANDLE_WIDTH: f64 = 116.0;
-pub const HANDLE_HEIGHT: f64 = 24.0;
+/// Tall enough for the island's bold values and gauges.
+pub const HANDLE_HEIGHT: f64 = 30.0;
 pub const HANDLE_MARGIN: f64 = 4.0;
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -283,6 +304,7 @@ pub struct Config {
     pub theme: Theme,
     pub top_bar: TopBarConfig,
     pub dock: DockConfig,
+    pub ai_usage: AiUsageConfig,
 }
 
 impl Default for Config {
@@ -294,6 +316,7 @@ impl Default for Config {
             theme: Theme::default(),
             top_bar: TopBarConfig::default(),
             dock: DockConfig::default(),
+            ai_usage: AiUsageConfig::default(),
         }
     }
 }
@@ -320,6 +343,11 @@ impl Config {
             // the dock may cover window bottoms, is now opt-in.
             self.keep_desktop = false;
         }
+        if self.version < 5 && !self.top_bar.handle_items.iter().any(|item| item == "ai") {
+            // Version 5 added AI plan usage: show it in the island once;
+            // Settings › AI usage turns it off.
+            self.top_bar.handle_items.push("ai".into());
+        }
         self.version = VERSION;
         self
     }
@@ -336,6 +364,16 @@ impl Config {
             items.push("clock".into());
         }
         self.top_bar.handle_items = items;
+        let mut providers: Vec<String> = Vec::new();
+        for provider in &self.ai_usage.providers {
+            if AI_PROVIDERS.contains(&provider.as_str()) && !providers.contains(provider) {
+                providers.push(provider.clone());
+            }
+        }
+        self.ai_usage.providers = providers;
+        if self.ai_usage.island_window != "week" {
+            self.ai_usage.island_window = "short".into();
+        }
         let t = &mut self.theme;
         t.radius = t.radius.clamp(0.0, 32.0);
         t.bar_opacity = t.bar_opacity.clamp(0.0, 1.0);
@@ -463,6 +501,27 @@ mod tests {
     fn empty_object_gives_defaults() {
         let parsed: Config = serde_json::from_str("{}").unwrap();
         assert_eq!(parsed, Config::default());
+    }
+
+    #[test]
+    fn version_5_adds_ai_usage_to_the_island_once() {
+        let v4: Config = serde_json::from_str(r#"{"version":4,"topBar":{"handleItems":["clock","date"]}}"#).unwrap();
+        let up = v4.migrated().sanitized();
+        assert_eq!(up.top_bar.handle_items, ["clock", "date", "ai"]);
+        assert_eq!(up.ai_usage.providers, ["claude"]);
+        // Turned off later, it stays off.
+        let mut off = up.clone();
+        off.top_bar.handle_items.retain(|item| item != "ai");
+        assert_eq!(off.clone().migrated().top_bar.handle_items, ["clock", "date"]);
+    }
+
+    #[test]
+    fn ai_usage_settings_are_cleaned() {
+        let c: Config =
+            serde_json::from_str(r#"{"aiUsage":{"providers":["codex","nope","codex","claude"],"islandWindow":"x"}}"#).unwrap();
+        let c = c.sanitized();
+        assert_eq!(c.ai_usage.providers, ["codex", "claude"]);
+        assert_eq!(c.ai_usage.island_window, "short");
     }
 
     #[test]

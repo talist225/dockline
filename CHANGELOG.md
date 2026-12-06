@@ -2,6 +2,21 @@
 
 All notable changes to Dockline. Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.15.0
+
+### Added
+- AI plan usage, like Muelle's usage island: the island shows Claude's and Codex's logo, the share of the plan used and a ring; the panel shows a card per plan with the 5-hour window, a usage bar, when it starts over, and the week below it, plus a refresh button. It reads the sign-in Claude Code and Codex already saved on this PC (read only, every 5 minutes) and asks their own usage pages through Windows (system proxy).
+- Settings › AI usage: choose the plans and their order, whether the island shows them, and whether it shows the 5-hour or the weekly figure. Existing setups get the island item once; turning it off sticks.
+
+### Changed
+- The collapsed top bar is now a dark island that hangs from the screen edge with curved shoulders, inspired by Muelle's menu bar. Values are bold, and processor, memory and battery each get a small usage ring. With the dock on the same edge it floats past it as a capsule.
+- The panel that opens from it follows Muelle's usage cards: a header with pill buttons, and a processor card with an icon tile, a big figure, a usage bar and a memory line (plus a battery card on laptops).
+- The whole app moves from a purple tint to neutral graphite.
+
+### Fixed
+- A long track name in the panel pushed its columns wider than the window, so the panel was cut off on one side. Long names now end in "…" and the panel always fits.
+- Apps without a big icon (Cursor, for example) showed as a speck in a dark square in the dock. Their small icon is now cut out of the empty canvas Windows draws it on, and fills the tile.
+
 ## 0.14.1
 
 ### Fixed

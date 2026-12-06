@@ -64,6 +64,8 @@ pub fn run() {
         win::commands::get_media,
         win::commands::media_control,
         win::commands::get_system_status,
+        win::commands::get_ai_usage,
+        win::commands::refresh_ai_usage,
         win::commands::set_volume,
         win::commands::set_mute,
         win::commands::open_windows_settings,

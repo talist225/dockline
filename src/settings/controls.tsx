@@ -101,7 +101,7 @@ export function Segmented<T extends string>({
             aria-checked={active}
             onClick={() => onChange(option.value)}
             className="h-8 rounded-lg px-3.5 text-[13px] transition-colors"
-            style={active ? { background: "var(--color-accent)", color: "var(--on-accent)", fontWeight: 600 } : { color: "#a9a5c4" }}
+            style={active ? { background: "var(--color-accent)", color: "var(--on-accent)", fontWeight: 600 } : { color: "var(--color-muted)" }}
           >
             {option.label}
           </button>

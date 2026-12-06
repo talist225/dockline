@@ -3,6 +3,7 @@
 //! taskbar back.
 
 mod actions;
+mod ai_usage;
 mod app_ids;
 mod appbar;
 mod autostart;
@@ -142,6 +143,10 @@ pub fn start(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     system::start(Box::new(move |status| {
         let _ = system_emitter.emit("system-changed", status);
     }));
+    let usage_emitter = app.clone();
+    ai_usage::start(Box::new(move |snapshot| {
+        let _ = usage_emitter.emit("ai-usage-changed", snapshot);
+    }));
 
     // Edits to config.json (from settings or by hand) apply right away.
     if let Some(dir) = path.parent() {
@@ -169,6 +174,9 @@ pub fn apply_config(app: &AppHandle, next: Config) {
         return;
     }
     let _ = app.emit("config-changed", &next);
+    if previous.ai_usage != next.ai_usage || previous.top_bar.enabled != next.top_bar.enabled {
+        ai_usage::refresh();
+    }
     let _ = app.run_on_main_thread(move || bars::on_config_changed(&previous, &next));
 }
 

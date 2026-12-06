@@ -1,0 +1,3 @@
+claude.svg and codex.svg come from Muelle (https://github.com/crafter-station/Muelle),
+under the MIT license in LICENSE-muelle.txt. The marks themselves belong to
+Anthropic and OpenAI and are used only to name their services.
