@@ -238,6 +238,11 @@ unsafe extern "system" fn subclass_proc(
             super::on_colors_changed();
         }
     }
+    // SPI_SETWORKAREA: the room the bars keep is settled (or changed): the
+    // strip beside the dock can be filled now.
+    if msg == WM_SETTINGCHANGE && wparam.0 == 0x002F {
+        super::shelf::sync_soon();
+    }
     if msg == WM_DISPLAYCHANGE {
         // A monitor was added, removed or changed: rebuild the bar set.
         native_taskbar::rehide();

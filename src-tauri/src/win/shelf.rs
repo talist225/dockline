@@ -33,11 +33,15 @@ static APP: OnceLock<AppHandle> = OnceLock::new();
 static SHELVES: Mutex<Vec<Shelf>> = Mutex::new(Vec::new());
 static NEXT_ID: AtomicU32 = AtomicU32::new(0);
 static LATER: AtomicUsize = AtomicUsize::new(0);
+static TRIES_LEFT: AtomicU32 = AtomicU32::new(0);
 
 /// Windows settles the work area a moment after a bar reserves its room.
 const SETTLE_MS: u32 = 400;
 /// Thinner than this and there is no strip to fill.
 const MIN_STRIP: i32 = 8;
+/// How many times to look again while Windows hasn't settled the room yet
+/// (with three monitors at startup it can take a few seconds).
+const TRIES: u32 = 15;
 
 pub fn init(app: &AppHandle) {
     let _ = APP.set(app.clone());
@@ -54,17 +58,23 @@ fn strip(monitor: &monitors::Monitor, edge: BarEdge) -> Option<RECT> {
 }
 
 /// Create, place, show or hide the shelves to match the docks. Main thread.
-pub fn sync() {
-    let Some(app) = APP.get() else { return };
+/// False while a shown dock's room isn't settled yet (nothing to fill).
+pub fn sync() -> bool {
+    let Some(app) = APP.get() else { return true };
     let cfg = config::current();
     let on = cfg.dock.enabled && cfg.dock.shelf != ShelfStyle::Off;
+    let mut settled = true;
     let wanted: Vec<(String, Option<RECT>)> = if on {
         monitors::list()
             .into_iter()
             .filter(|m| cfg.monitors == MonitorMode::All || m.primary)
             .map(|m| {
                 // Only while the dock there shows (not under a full-screen app).
-                let place = strip(&m, cfg.dock.position).filter(|_| bars::dock_visible(&m.device));
+                let visible = bars::dock_visible(&m.device);
+                let place = strip(&m, cfg.dock.position).filter(|_| visible);
+                if visible && place.is_none() {
+                    settled = false;
+                }
                 (m.device.clone(), place)
             })
             .collect()
@@ -127,6 +137,7 @@ pub fn sync() {
             }
         }
     }
+    settled
 }
 
 unsafe extern "system" fn on_later(_hwnd: HWND, _msg: u32, id: usize, _time: u32) {
@@ -134,11 +145,17 @@ unsafe extern "system" fn on_later(_hwnd: HWND, _msg: u32, id: usize, _time: u32
         let _ = KillTimer(None, id);
     }
     LATER.store(0, Ordering::SeqCst);
-    sync();
+    // Still waiting for Windows: look again a little later, a few times.
+    if !sync() && TRIES_LEFT.load(Ordering::SeqCst) > 0 {
+        TRIES_LEFT.fetch_sub(1, Ordering::SeqCst);
+        let id = unsafe { SetTimer(None, 0, SETTLE_MS, Some(on_later)) };
+        LATER.store(id, Ordering::SeqCst);
+    }
 }
 
-/// Sync now and once more when Windows has settled the work area. Main thread.
+/// Sync now and again until Windows has settled the work area. Main thread.
 pub fn sync_soon() {
+    TRIES_LEFT.store(TRIES, Ordering::SeqCst);
     sync();
     if LATER.load(Ordering::SeqCst) == 0 {
         let id = unsafe { SetTimer(None, 0, SETTLE_MS, Some(on_later)) };

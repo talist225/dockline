@@ -2,6 +2,11 @@
 
 All notable changes to Dockline. Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.18.1
+
+### Fixed
+- The fade beside the dock sometimes never appeared after starting (more likely with several monitors): it looked for the room the dock keeps only once, before Windows had finished setting it aside. It now fills in as soon as Windows reports that room, and keeps looking for a few seconds as a backup.
+
 ## 0.18.0
 
 ### Added
