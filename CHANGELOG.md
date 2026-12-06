@@ -2,7 +2,7 @@
 
 All notable changes to Dockline. Versions follow [Semantic Versioning](https://semver.org).
 
-## Unreleased
+## 0.14.0
 
 ### Changed
 - Sharper icons everywhere: each icon is cut from the app's biggest frame at exactly the screen pixels it is drawn at (icon size x hover growth x Windows scale), and small sizes use the app's own small frames. Icons are cached on disk, so later starts don't ask Windows again.
