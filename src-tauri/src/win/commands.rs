@@ -18,6 +18,12 @@ pub async fn app_meta(exe: String) -> icons::AppMeta {
     icons::app_meta(&exe)
 }
 
+/// An app's icon at exactly `px` device pixels (see icons::app_icon).
+#[tauri::command]
+pub async fn app_icon(exe: String, px: u32) -> Option<String> {
+    icons::app_icon(&exe, px)
+}
+
 #[tauri::command]
 pub fn toggle_window(hwnd: isize) {
     actions::toggle(hwnd, windows_tracker::last_active());

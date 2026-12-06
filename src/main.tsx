@@ -21,6 +21,15 @@ const kind =
 document.documentElement.dataset.window = kind;
 blockStrayFileDrops();
 
+// Hairlines are one screen pixel at any Windows scale (styles.css, --hair).
+// Watch the scale: a window can move to a monitor with another one.
+function trackHairline() {
+  const dpr = window.devicePixelRatio || 1;
+  document.documentElement.style.setProperty("--hair", `${1 / dpr}px`);
+  window.matchMedia(`(resolution: ${dpr}dppx)`).addEventListener("change", trackHairline, { once: true });
+}
+trackHairline();
+
 // A bar stepping aside (or coming back): it slides toward its screen edge,
 // then Rust hides the window (bars.rs, HIDE_ANIMATION_MS).
 if (kind === "dock") {

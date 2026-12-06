@@ -1,7 +1,7 @@
 import type { DragEvent, MouseEvent, WheelEvent } from "react";
 import { Menu } from "@tauri-apps/api/menu";
 import AppIcon from "../widgets/AppIcon";
-import { useAppMeta } from "../lib/hooks";
+import { snapPx, useAppMeta } from "../lib/hooks";
 import { native } from "../lib/native";
 import type { DockItem } from "./useDockItems";
 import { closePopup, hoverEnd, hoverStart, showFolder } from "./previewHover";
@@ -11,6 +11,8 @@ export const DRAG_TYPE = "application/x-dock-item";
 type Props = {
   item: DockItem;
   size: number;
+  /** How much the icon grows under the pointer (config.dock.hoverScale). */
+  grow: number;
   activeHwnd: number | null;
   leaving: boolean;
   /** Just launched from here, its window not up yet: bounce. */
@@ -39,29 +41,31 @@ function Indicator({ item }: { item: DockItem }) {
   );
 }
 
-function FolderTile({ apps, size }: { apps: string[]; size: number }) {
-  const mini = Math.round((size - 14) / 2);
+/** A folder: up to four apps in a glass tile. Sized in percent, so it grows
+ *  with the dock's face and every mini icon is cut for its real size. */
+function FolderTile({ apps, size, grow }: { apps: string[]; size: number; grow: number }) {
+  const mini = (size - 14) / 2;
   return (
     <div
-      className="grid grid-cols-2 place-items-center gap-[3px] p-[5px]"
+      className="grid h-full w-full grid-cols-2 grid-rows-2"
       style={{
-        width: size,
-        height: size,
-        borderRadius: size * 0.27,
+        gap: "7%",
+        padding: "12%",
+        borderRadius: "27%",
         background: "rgba(255,255,255,.12)",
-        boxShadow: "inset 0 1px 0 rgba(255,255,255,.18)",
+        boxShadow: "inset 0 0 0 var(--hair, 1px) rgba(255,255,255,.1), inset 0 var(--hair, 1px) 0 rgba(255,255,255,.22)",
       }}
     >
       {apps.slice(0, 4).map((exe) => (
-        <MiniIcon key={exe} exe={exe} size={mini} />
+        <MiniIcon key={exe} exe={exe} size={mini} grow={grow} />
       ))}
     </div>
   );
 }
 
-function MiniIcon({ exe, size }: { exe: string; size: number }) {
+function MiniIcon({ exe, size, grow }: { exe: string; size: number; grow: number }) {
   const meta = useAppMeta(exe);
-  return <AppIcon meta={meta} size={size} />;
+  return <AppIcon meta={meta} size={size} grow={grow} fill />;
 }
 
 function anchorOf(event: MouseEvent): number {
@@ -76,6 +80,7 @@ let labelTimer = 0;
 export default function DockIcon({
   item,
   size,
+  grow,
   activeHwnd,
   leaving,
   launching,
@@ -88,6 +93,8 @@ export default function DockIcon({
 }: Props) {
   const meta = useAppMeta(item.kind === "app" ? item.exe || item.windows[0]?.exe || "" : undefined);
   const name = item.kind === "folder" ? item.folder?.name ?? "" : meta?.name ?? item.windows[0]?.title ?? "";
+  const grown = snapPx(size * grow);
+  const pressed = snapPx(size * Math.min(grow, 1.12));
   const allMinimized = item.windows.length > 0 && item.windows.every((w) => w.minimized);
   const label = item.kind === "app" && item.windows.length === 1 ? item.windows[0].title : name;
 
@@ -244,8 +251,29 @@ export default function DockIcon({
       className={`dock-item relative flex items-center justify-end gap-[5px] outline-none ${leaving ? "dock-leaving" : ""}`}
       style={{ ["--w" as string]: `${size}px` }}
     >
-      <div className={tileClass} style={{ width: size, height: size, opacity: allMinimized ? 0.55 : 1, borderRadius: size * 0.27 }}>
-        {item.kind === "folder" && item.folder ? <FolderTile apps={item.folder.apps} size={size} /> : <AppIcon meta={meta} size={size} />}
+      <div
+        className={tileClass}
+        style={{
+          width: size,
+          height: size,
+          opacity: allMinimized ? 0.55 : 1,
+          borderRadius: size * 0.27,
+          // Sizes of the face when hovered and pressed, on whole screen pixels.
+          ["--rest" as string]: `${size}px`,
+          ["--grown" as string]: `${grown}px`,
+          ["--grown-shift" as string]: `${snapPx((size - grown) / 2)}px`,
+          ["--pressed" as string]: `${pressed}px`,
+          ["--pressed-shift" as string]: `${snapPx((size - pressed) / 2)}px`,
+          ["--lift" as string]: `${snapPx(2)}px`,
+        }}
+      >
+        <div className="dock-face">
+          {item.kind === "folder" && item.folder ? (
+            <FolderTile apps={item.folder.apps} size={size} grow={grow} />
+          ) : (
+            <AppIcon meta={meta} size={size} grow={grow} fill />
+          )}
+        </div>
       </div>
       <Indicator item={item} />
       {hint !== undefined && (

@@ -84,6 +84,8 @@ export type SettingsPage = "network-wifi" | "network" | "bluetooth" | "sound" | 
 export const native = {
   snapshot: () => invoke<Snapshot>("windows_snapshot"),
   appMeta: (exe: string) => invoke<AppMeta>("app_meta", { exe }),
+  /** The icon at exactly `px` device pixels, or null when there is none. */
+  appIcon: (exe: string, px: number) => invoke<string | null>("app_icon", { exe, px }),
   toggleWindow: (hwnd: number) => invoke<void>("toggle_window", { hwnd }),
   focusWindow: (hwnd: number) => invoke<void>("focus_window", { hwnd }),
   closeWindow: (hwnd: number) => invoke<void>("close_window", { hwnd }),

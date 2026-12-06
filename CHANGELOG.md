@@ -2,6 +2,17 @@
 
 All notable changes to Dockline. Versions follow [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+### Changed
+- Sharper icons everywhere: each icon is cut from the app's biggest frame at exactly the screen pixels it is drawn at (icon size x hover growth x Windows scale), and small sizes use the app's own small frames. Icons are cached on disk, so later starts don't ask Windows again.
+- The hovered dock icon really grows instead of being stretched, and settles on whole pixels. The soft drop shadow under icons is gone.
+- Borders and dividers are one screen pixel at any Windows scale, and the dock's width keeps it centered on whole pixels.
+- Settings: cards, the menu and the controls get the bars' glass edges, and the Dock page shows a live preview of the dock with your pinned apps.
+
+### Added
+- CI builds the UI, runs the Rust tests and builds the installer on every push.
+
 ## 0.13.0
 
 First public release.

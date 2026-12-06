@@ -11,6 +11,7 @@ import HandleItemsEditor from "./HandleItemsEditor";
 import { Card, Row, Segmented, Slider, Toggle } from "./controls";
 import WidgetsEditor from "./WidgetsEditor";
 import UpdateCheck from "./UpdateCheck";
+import DockPreview from "./DockPreview";
 
 type Section = "look" | "topBar" | "dock" | "widgets" | "tray" | "monitors" | "general";
 
@@ -102,7 +103,7 @@ export default function Settings({ config: live }: { config: Config }) {
 
   return (
     <div dir="rtl" className="flex h-full bg-[#1c1a2e] text-ink">
-      <nav aria-label="קטגוריות הגדרות" className="flex w-56 shrink-0 flex-col gap-1 bg-[#17152b] px-3.5 py-6">
+      <nav aria-label="קטגוריות הגדרות" className="settings-nav flex w-56 shrink-0 flex-col gap-1 bg-[#17152b] px-3.5 py-6">
         <div className="flex items-center gap-2.5 px-2.5 pb-5">
           <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
             <rect x="8" y="3" width="8" height="3" rx="1.5" fill="var(--color-accent)" opacity="0.55" />
@@ -122,7 +123,7 @@ export default function Settings({ config: live }: { config: Config }) {
             onClick={() => setSection(s.id)}
             aria-current={section === s.id ? "page" : undefined}
             className={`h-10 rounded-[9px] px-3 text-start text-[14px] transition-colors ${
-              section === s.id ? "bg-white/[.08] font-semibold text-ink" : "text-muted hover:bg-white/[.04]"
+              section === s.id ? "settings-nav-active font-semibold text-ink" : "text-muted hover:bg-white/[.04]"
             }`}
           >
             {s.label}
@@ -343,6 +344,7 @@ export default function Settings({ config: live }: { config: Config }) {
 
         {section === "dock" && (
           <Card>
+            <DockPreview config={config} />
             <Row label="הצגת ה-dock">
               <Toggle label="הצגת ה-dock" checked={config.dock.enabled} onChange={(enabled) => dock({ enabled })} />
             </Row>

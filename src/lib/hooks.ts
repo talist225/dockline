@@ -52,6 +52,51 @@ export function useAppMeta(exe: string | undefined): AppMeta | null {
   return meta;
 }
 
+/** Screen pixels per CSS pixel (1.25 at 125% scaling). Updates when the
+ *  window moves to a monitor with another scale. */
+export function useDevicePixelRatio(): number {
+  const [dpr, setDpr] = useState(() => window.devicePixelRatio || 1);
+  useEffect(() => {
+    const query = window.matchMedia(`(resolution: ${dpr}dppx)`);
+    const update = () => setDpr(window.devicePixelRatio || 1);
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, [dpr]);
+  return dpr;
+}
+
+/** Round a CSS length so it lands on whole screen pixels. */
+export function snapPx(value: number, dpr = window.devicePixelRatio || 1): number {
+  return Math.round(value * dpr) / dpr;
+}
+
+const iconCache = new Map<string, Promise<string | null>>();
+
+/** The app's icon cut at exactly `px` screen pixels (null until it's ready,
+ *  or when the app has none: then the small icon from app_meta stays). */
+export function useAppIcon(exe: string | undefined, px: number): string | null {
+  const [icon, setIcon] = useState<string | null>(null);
+  useEffect(() => {
+    if (!exe) {
+      setIcon(null);
+      return;
+    }
+    const size = Math.max(16, Math.min(256, Math.ceil(px)));
+    const key = `${exe}|${size}`;
+    let pending = iconCache.get(key);
+    if (!pending) {
+      pending = native.appIcon(exe, size).catch(() => null);
+      iconCache.set(key, pending);
+    }
+    let alive = true;
+    void pending.then((url) => alive && setIcon(url));
+    return () => {
+      alive = false;
+    };
+  }, [exe, px]);
+  return icon;
+}
+
 export function prefersReducedMotion(): boolean {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }

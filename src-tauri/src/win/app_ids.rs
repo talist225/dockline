@@ -31,7 +31,7 @@ use windows::Win32::UI::Shell::PropertiesSystem::{
 use windows::Win32::UI::Shell::{
     ApplicationActivationManager, IApplicationActivationManager, IShellItem, IShellItemImageFactory, IShellLinkW,
     ILFree, SHCreateItemFromParsingName, SHCreateShellItemArrayFromIDLists, SHParseDisplayName, ShellLink,
-    ShellExecuteW, SIGDN_NORMALDISPLAY, SIIGBF_ICONONLY,
+    ShellExecuteW, SIGDN_NORMALDISPLAY, SIIGBF_BIGGERSIZEOK, SIIGBF_ICONONLY,
 };
 use windows::Win32::UI::WindowsAndMessaging::{FindWindowExW, GetWindowThreadProcessId, SW_SHOWNORMAL};
 
@@ -150,17 +150,31 @@ pub fn shell_meta(key: &str) -> Option<(String, Option<String>)> {
     let _com = Com::init();
     let item: IShellItem = unsafe { SHCreateItemFromParsingName(&HSTRING::from(key), None) }.ok()?;
     let name = unsafe { item.GetDisplayName(SIGDN_NORMALDISPLAY) }.ok().and_then(take_pwstr)?;
-    let icon = item.cast::<IShellItemImageFactory>().ok().and_then(|factory| {
-        let bitmap = unsafe { factory.GetImage(SIZE { cx: 64, cy: 64 }, SIIGBF_ICONONLY) }.ok()?;
-        let image = bitmap_rgba(bitmap);
-        unsafe {
-            let _ = DeleteObject(HGDIOBJ(bitmap.0));
-        }
-        let (width, height, rgba) = image?;
+    let icon = item_image(&item, 64).and_then(|(width, height, rgba)| {
         let png = super::icons::encode_png(&rgba, width, height)?;
         Some(super::encode::data_url("image/png", &png))
     });
     Some((name, icon))
+}
+
+/// The icon of anything the shell can parse (an exe, a shortcut or a
+/// `shell:AppsFolder\` app) as straight RGBA, at `ask` pixels or the next
+/// bigger size the icon has. For small sizes the shell picks the icon's own
+/// hand-drawn frame (16, 20, 24...), which beats shrinking a big one.
+pub(crate) fn shell_image(key: &str, ask: i32) -> Option<(u32, u32, Vec<u8>)> {
+    let _com = Com::init();
+    let item: IShellItem = unsafe { SHCreateItemFromParsingName(&HSTRING::from(key), None) }.ok()?;
+    item_image(&item, ask)
+}
+
+fn item_image(item: &IShellItem, ask: i32) -> Option<(u32, u32, Vec<u8>)> {
+    let factory = item.cast::<IShellItemImageFactory>().ok()?;
+    let bitmap = unsafe { factory.GetImage(SIZE { cx: ask, cy: ask }, SIIGBF_ICONONLY | SIIGBF_BIGGERSIZEOK) }.ok()?;
+    let image = bitmap_rgba(bitmap);
+    unsafe {
+        let _ = DeleteObject(HGDIOBJ(bitmap.0));
+    }
+    image
 }
 
 /// A 32-bit bitmap as straight (not premultiplied) RGBA.

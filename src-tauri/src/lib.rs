@@ -36,6 +36,7 @@ pub fn run() {
         bar_material,
         win::commands::windows_snapshot,
         win::commands::app_meta,
+        win::commands::app_icon,
         win::commands::toggle_window,
         win::commands::focus_window,
         win::commands::close_window,

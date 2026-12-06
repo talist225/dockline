@@ -5,7 +5,7 @@ import { native } from "../lib/native";
 import { hasFiles, sendFiles } from "../lib/files";
 import type { Config } from "../lib/config";
 import { useEditMode, type Identity } from "../lib/bar";
-import { useSnapshot } from "../lib/hooks";
+import { snapPx, useDevicePixelRatio, useSnapshot } from "../lib/hooks";
 import { barMenuHandler } from "../bars/BarMenu";
 import Zone from "../bars/Zone";
 import DockIcon, { DRAG_TYPE } from "./DockIcon";
@@ -104,7 +104,9 @@ export default function Dock({ config, identity }: { config: Config; identity: I
   const { editing, start } = useEditMode(config);
   const panelRef = useRef<HTMLDivElement>(null);
   const appsRef = useRef<HTMLDivElement>(null);
-  const icon = config.dock.iconSize;
+  const dpr = useDevicePixelRatio();
+  // On whole screen pixels, so no icon edge lands between two of them.
+  const icon = snapPx(config.dock.iconSize, dpr);
   const top = config.dock.position === "top";
   const [drop, setDrop] = useState<Drop>(null);
 
@@ -172,15 +174,22 @@ export default function Dock({ config, identity }: { config: Config; identity: I
     // a leaving icon can fold away smoothly inside the current window.
     let sent = 0;
     let shrinkTimer = 0;
+    // In whole screen pixels, with the same room on both sides, so the
+    // centered panel (and every icon in it) starts on a whole pixel too.
+    const measure = () => {
+      const scale = window.devicePixelRatio || 1;
+      const inner = Math.max(panel.scrollWidth, panel.getBoundingClientRect().width);
+      return (Math.ceil(inner * scale) + 2 * Math.round(SIDE_ROOM * scale)) / scale;
+    };
     const report = () => {
-      const width = Math.ceil(panel.scrollWidth + SIDE_ROOM * 2);
+      const width = measure();
       window.clearTimeout(shrinkTimer);
       if (width >= sent) {
         sent = width;
         void invoke("set_dock_width", { width });
       } else {
         shrinkTimer = window.setTimeout(() => {
-          sent = Math.ceil(panel.scrollWidth + SIDE_ROOM * 2);
+          sent = measure();
           void invoke("set_dock_width", { width: sent });
         }, SHRINK_DELAY_MS);
       }
@@ -192,7 +201,7 @@ export default function Dock({ config, identity }: { config: Config; identity: I
       observer.disconnect();
       window.clearTimeout(shrinkTimer);
     };
-  }, [items.length, startCount, endCount, editing, icon]);
+  }, [items.length, startCount, endCount, editing, icon, dpr]);
 
   // ---- drag to reorder, pin, or make folders ----
   const targetAt = (clientX: number, dragging: { key: string; kind: string }): Drop => {
@@ -390,6 +399,7 @@ export default function Dock({ config, identity }: { config: Config; identity: I
               <DockIcon
                 item={item}
                 size={icon}
+                grow={config.dock.hoverScale}
                 activeHwnd={snapshot.active}
                 leaving={isLeaving}
                 launching={launching.has(item.exe)}

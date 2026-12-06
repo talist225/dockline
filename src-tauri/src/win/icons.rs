@@ -1,5 +1,10 @@
 //! App name and icon for an executable, read once and cached.
-//! Icons are extracted at 64px and sent to the UI as PNG data URLs.
+//!
+//! `app_meta` carries a small 64px icon that is good enough to show at once.
+//! `app_icon` then gives the icon at exactly the device pixels it is drawn
+//! at (size x hover scale x monitor scale), cut from the biggest frame the
+//! app has, so the browser never has to stretch a bitmap. Those are cached in
+//! memory and on disk, so the next start doesn't ask the shell again.
 
 use std::collections::HashMap;
 use std::sync::Mutex;
@@ -25,6 +30,13 @@ pub struct AppMeta {
 }
 
 static CACHE: Mutex<Option<HashMap<String, AppMeta>>> = Mutex::new(None);
+static SHARP: Mutex<Option<HashMap<(String, u32), Option<String>>>> = Mutex::new(None);
+
+/// Smallest and biggest icon `app_icon` makes, in device pixels.
+const SHARP_MIN: u32 = 16;
+const SHARP_MAX: u32 = 256;
+/// Icons of shell apps (no file date to compare) are read again after a week.
+const SHELL_ICON_MAX_AGE: std::time::Duration = std::time::Duration::from_secs(7 * 24 * 3600);
 
 fn wide(text: &str) -> Vec<u16> {
     text.encode_utf16().chain(std::iter::once(0)).collect()
@@ -118,6 +130,168 @@ fn extract_icon(exe: &str) -> Option<String> {
     let rgba = rgba?;
     let png = encode_png(&rgba, ICON_SIZE as u32, ICON_SIZE as u32)?;
     Some(super::encode::data_url("image/png", &png))
+}
+
+/// The icon of an app (exe path or shell key) at `px` device pixels, as a PNG
+/// data URL. None when the app has no icon; the UI then keeps the small one.
+pub fn app_icon(exe: &str, px: u32) -> Option<String> {
+    let px = px.clamp(SHARP_MIN, SHARP_MAX);
+    let key = (exe.to_string(), px);
+    if let Ok(mut cache) = SHARP.lock() {
+        if let Some(found) = cache.get_or_insert_with(HashMap::new).get(&key) {
+            return found.clone();
+        }
+    }
+    let png = disk::load(exe, px).or_else(|| {
+        let png = render_icon(exe, px)?;
+        disk::store(exe, px, &png);
+        Some(png)
+    });
+    let url = png.map(|png| super::encode::data_url("image/png", &png));
+    if let Ok(mut cache) = SHARP.lock() {
+        cache.get_or_insert_with(HashMap::new).insert(key, url.clone());
+    }
+    url
+}
+
+/// Read the icon at `px` or bigger and cut it down to exactly `px`.
+fn render_icon(exe: &str, px: u32) -> Option<Vec<u8>> {
+    // Small sizes: ask for that size, so the icon's own small frame is used.
+    // Big ones: ask for the biggest frame and shrink it.
+    let ask = (if px <= 48 { px } else { SHARP_MAX }) as i32;
+    let (width, height, rgba) = super::app_ids::shell_image(exe, ask).or_else(|| {
+        let is_exe = exe.to_ascii_lowercase().ends_with(".exe");
+        if is_exe { extract_rgba(exe, ask) } else { None }
+    })?;
+    if width <= px || height <= px || width != height {
+        // Nothing bigger to cut from (or an odd shape): send what there is.
+        return encode_png(&rgba, width, height);
+    }
+    let resized = resize_area(&rgba, width, height, px, px);
+    encode_png(&resized, px, px)
+}
+
+/// Old-school extraction, for exes the shell can't give an image of.
+fn extract_rgba(exe: &str, size: i32) -> Option<(u32, u32, Vec<u8>)> {
+    let mut path = [0u16; 260];
+    let encoded: Vec<u16> = exe.encode_utf16().collect();
+    if encoded.len() >= path.len() {
+        return None;
+    }
+    path[..encoded.len()].copy_from_slice(&encoded);
+    let mut icons = [HICON::default(); 1];
+    let count = unsafe { PrivateExtractIconsW(&path, 0, size, size, Some(&mut icons), None, 0) };
+    if count == 0 || count == u32::MAX || icons[0].is_invalid() {
+        return None;
+    }
+    let rgba = icon_to_rgba(icons[0], size);
+    unsafe {
+        let _ = DestroyIcon(icons[0]);
+    }
+    rgba.map(|rgba| (size as u32, size as u32, rgba))
+}
+
+/// Shrink straight RGBA by area averaging: every source pixel counts in
+/// proportion to how much of the target pixel it covers. Done on
+/// premultiplied colors, so transparent edges don't turn dark.
+pub(crate) fn resize_area(src: &[u8], sw: u32, sh: u32, dw: u32, dh: u32) -> Vec<u8> {
+    let (sw, sh, dw, dh) = (sw as usize, sh as usize, dw as usize, dh as usize);
+    let sx = sw as f64 / dw as f64;
+    let sy = sh as f64 / dh as f64;
+    let mut out = vec![0u8; dw * dh * 4];
+    for y in 0..dh {
+        let y0 = y as f64 * sy;
+        let y1 = (y0 + sy).min(sh as f64);
+        for x in 0..dw {
+            let x0 = x as f64 * sx;
+            let x1 = (x0 + sx).min(sw as f64);
+            let mut acc = [0f64; 4];
+            let mut total = 0f64;
+            let mut yy = y0.floor() as usize;
+            while (yy as f64) < y1 && yy < sh {
+                let wy = (y1.min(yy as f64 + 1.0) - y0.max(yy as f64)).max(0.0);
+                let mut xx = x0.floor() as usize;
+                while (xx as f64) < x1 && xx < sw {
+                    let wx = (x1.min(xx as f64 + 1.0) - x0.max(xx as f64)).max(0.0);
+                    let w = wx * wy;
+                    let i = (yy * sw + xx) * 4;
+                    let a = src[i + 3] as f64 / 255.0;
+                    acc[0] += src[i] as f64 * a * w;
+                    acc[1] += src[i + 1] as f64 * a * w;
+                    acc[2] += src[i + 2] as f64 * a * w;
+                    acc[3] += a * w;
+                    total += w;
+                    xx += 1;
+                }
+                yy += 1;
+            }
+            let o = (y * dw + x) * 4;
+            if total > 0.0 && acc[3] > 0.0 {
+                for c in 0..3 {
+                    out[o + c] = (acc[c] / acc[3]).round().clamp(0.0, 255.0) as u8;
+                }
+                out[o + 3] = (acc[3] / total * 255.0).round().clamp(0.0, 255.0) as u8;
+            }
+        }
+    }
+    out
+}
+
+/// PNGs made by `app_icon`, kept in %LOCALAPPDATA%\com.tal.taskbar\icons.
+/// The file name holds the app, the size and the exe's date, so an updated
+/// app gets a new file; stale files are simply never read again.
+mod disk {
+    use std::path::PathBuf;
+    use std::time::SystemTime;
+
+    fn dir() -> Option<PathBuf> {
+        let base = std::env::var_os("LOCALAPPDATA")?;
+        Some(PathBuf::from(base).join("com.tal.taskbar").join("icons"))
+    }
+
+    /// FNV-1a: stable across builds, unlike std's hasher.
+    fn hash(text: &str) -> u64 {
+        let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+        for byte in text.bytes() {
+            h ^= byte as u64;
+            h = h.wrapping_mul(0x0100_0000_01b3);
+        }
+        h
+    }
+
+    /// The cache file, and whether it is tied to a file date.
+    fn file(exe: &str, px: u32) -> Option<(PathBuf, bool)> {
+        let stamp = std::fs::metadata(exe)
+            .and_then(|m| m.modified())
+            .ok()
+            .and_then(|t| t.duration_since(SystemTime::UNIX_EPOCH).ok())
+            .map(|d| d.as_secs());
+        let name = format!("{:016x}-{px}.png", hash(&format!("{}|{}", exe.to_lowercase(), stamp.unwrap_or(0))));
+        Some((dir()?.join(name), stamp.is_some()))
+    }
+
+    pub fn load(exe: &str, px: u32) -> Option<Vec<u8>> {
+        let (path, dated) = file(exe, px)?;
+        if !dated {
+            let age = std::fs::metadata(&path).and_then(|m| m.modified()).ok()?.elapsed().ok()?;
+            if age > super::SHELL_ICON_MAX_AGE {
+                return None;
+            }
+        }
+        std::fs::read(path).ok().filter(|bytes| bytes.starts_with(&[0x89, b'P', b'N', b'G']))
+    }
+
+    pub fn store(exe: &str, px: u32, png: &[u8]) {
+        let Some((path, _)) = file(exe, px) else { return };
+        if let Some(parent) = path.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        // Write, then rename: a crash never leaves half a file behind.
+        let temp = path.with_extension("tmp");
+        if std::fs::write(&temp, png).is_ok() {
+            let _ = std::fs::rename(&temp, &path);
+        }
+    }
 }
 
 /// Any icon handle (for example a tray icon another app owns) as a PNG data
@@ -234,4 +408,24 @@ pub(crate) fn encode_png(rgba: &[u8], width: u32, height: u32) -> Option<Vec<u8>
         writer.write_image_data(rgba).ok()?;
     }
     Some(out)
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn resize_area_keeps_flat_colors() {
+        let src: Vec<u8> = std::iter::repeat([200u8, 100, 50, 255]).take(8 * 8).flatten().collect();
+        let out = super::resize_area(&src, 8, 8, 3, 3);
+        assert_eq!(out.len(), 3 * 3 * 4);
+        assert!(out.chunks(4).all(|px| px == [200, 100, 50, 255]));
+    }
+
+    #[test]
+    fn resize_area_ignores_color_of_transparent_pixels() {
+        // Left column opaque red, right column transparent black: no dark fringe.
+        let src = [255u8, 0, 0, 255, 0, 0, 0, 0, 255, 0, 0, 255, 0, 0, 0, 0];
+        let out = super::resize_area(&src, 2, 2, 1, 1);
+        assert_eq!(&out[..3], &[255, 0, 0]);
+        assert_eq!(out[3], 128);
+    }
 }

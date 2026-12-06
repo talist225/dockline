@@ -17,7 +17,7 @@ export function Card({ title, children }: { title?: string; children: ReactNode 
   return (
     <section className="flex flex-col gap-2">
       {title && <h2 className="m-0 px-1 text-[13px] font-semibold text-muted">{title}</h2>}
-      <div className="rounded-xl border border-white/[.07] bg-white/[.03]">{children}</div>
+      <div className="settings-card">{children}</div>
     </section>
   );
 }
@@ -34,7 +34,7 @@ export function Toggle({ checked, onChange, label }: { checked: boolean; onChang
       style={{ background: checked ? "var(--color-accent)" : "rgba(255,255,255,.18)" }}
     >
       <span
-        className="absolute top-0.5 h-5 w-5 rounded-full bg-white transition-all"
+        className="settings-thumb absolute top-0.5 h-5 w-5 rounded-full bg-white transition-all"
         style={{ insetInlineStart: checked ? "calc(100% - 22px)" : "2px" }}
       />
     </button>
@@ -90,7 +90,7 @@ export function Segmented<T extends string>({
   label: string;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex rounded-[10px] bg-white/[.06] p-[3px]">
+    <div role="radiogroup" aria-label={label} className="settings-segmented flex rounded-[10px] bg-white/[.06] p-[3px]">
       {options.map((option) => {
         const active = option.value === value;
         return (
