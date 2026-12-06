@@ -3,6 +3,7 @@
 
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicUsize, Ordering};
 use std::sync::{Mutex, OnceLock};
+use std::time::{Duration, Instant};
 
 use serde::Serialize;
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
@@ -48,6 +49,8 @@ struct Bar {
     auto_hidden: bool,
     /// Brought back over whatever hid it, because the mouse came to its edge.
     revealed: bool,
+    /// Brought back for a live activity: kept until then, mouse or not.
+    peek_until: Option<Instant>,
     /// What the window currently is.
     shown: bool,
 }
@@ -243,6 +246,7 @@ pub fn reconcile() {
                 fullscreen_hidden: false,
                 auto_hidden: false,
                 revealed: false,
+                peek_until: None,
                 shown: true,
             });
             create.push(label);
@@ -543,6 +547,36 @@ pub fn set_dock_width(label: &str, width: f64) {
     if let Some(raw) = hwnd.filter(|raw| *raw != 0) {
         appbar::set_width(to_hwnd(raw), width);
     }
+}
+
+/// A live activity in a collapsed top bar that stepped aside for a window:
+/// bring it back over the window for `ms`, then let it go as usual. Never
+/// over a full-screen app. Main thread.
+pub fn peek(label: &str, ms: u64) {
+    let until = Instant::now() + Duration::from_millis(ms.min(10_000));
+    let changed = BARS
+        .lock()
+        .map(|mut bars| {
+            let Some(bar) = bars.iter_mut().find(|bar| bar.label == label && bar.kind == Kind::Top && bar.hwnd != 0) else {
+                return false;
+            };
+            if bar.fullscreen_hidden || !bar.auto_hidden {
+                return false;
+            }
+            bar.peek_until = Some(until);
+            let was = bar.revealed;
+            bar.revealed = true;
+            !was
+        })
+        .unwrap_or(false);
+    if changed {
+        sync_visibility();
+    }
+}
+
+fn peeking(bars: &[Bar]) -> bool {
+    let now = Instant::now();
+    bars.iter().any(|bar| bar.revealed && bar.peek_until.is_some_and(|until| until > now))
 }
 
 /// Hide the bars on every monitor that shows a full-screen window; show the
@@ -878,7 +912,8 @@ unsafe extern "system" fn on_reveal_tick(_hwnd: HWND, _msg: u32, _id: usize, _ti
     let revealed: Vec<&(isize, String, Kind, String, bool)> = bars.iter().filter(|b| b.4).collect();
     if !revealed.is_empty() {
         let near = revealed.iter().any(|b| rect_of(b.0).is_some_and(|r| inside(&r, &cursor, 24)));
-        if near || super::popup::is_open() {
+        let held = BARS.lock().map(|all| peeking(&all)).unwrap_or(false);
+        if near || held || super::popup::is_open() {
             AWAY_TICKS.store(0, Ordering::SeqCst);
             return;
         }
@@ -889,6 +924,7 @@ unsafe extern "system" fn on_reveal_tick(_hwnd: HWND, _msg: u32, _id: usize, _ti
         if let Ok(mut all) = BARS.lock() {
             for bar in all.iter_mut().filter(|b| b.revealed) {
                 bar.revealed = false;
+                bar.peek_until = None;
             }
         }
         sync_visibility();

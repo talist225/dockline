@@ -2,6 +2,17 @@
 
 All notable changes to Dockline. Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.16.0
+
+### Added
+- Live activity in the island, like the iPhone's Dynamic Island: for a moment it shows what just happened instead of its items, then goes back.
+  - A green dot while an app uses the camera and an orange one for the microphone, as on a Mac, with the app's name when it starts. Read from Windows' own privacy record.
+  - "Copied" with the kind of thing (text, image or files). What was copied is never read, and copies from password managers aren't shown.
+  - Charging started or stopped, with the battery level.
+  - A volume bar while you scroll over the island.
+- When the island stepped aside for a window, it comes back for a moment to show the activity (never over a full-screen app).
+- Settings › Top bar › "Live activity": turn each of these on or off.
+
 ## 0.15.2
 
 ### Changed

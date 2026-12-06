@@ -492,6 +492,42 @@ body {
   );
 }
 
+/* ---- the island's live activity ----
+   What the island shows swaps in with a short settle (fade and a touch of
+   scale), both ways. The privacy dots are macOS's: green while an app uses
+   the camera, orange for the microphone. */
+.island-swap {
+  animation: island-swap 260ms var(--ease-out) both;
+}
+@keyframes island-swap {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.privacy-dot {
+  display: block;
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 999px;
+  background: #ff9f0a;
+  box-shadow: 0 0 6px rgba(255, 159, 10, 0.55);
+}
+.privacy-dot[data-device="camera"] {
+  background: #30d158;
+  box-shadow: 0 0 6px rgba(48, 209, 88, 0.55);
+}
+@media (prefers-reduced-motion: reduce) {
+  .island-swap {
+    animation: none;
+  }
+}
+
 /* ---- collapsed handle: the island ----
    A near-black island that hangs from the screen edge, with curved
    shoulders that melt into it (like a notch). It stays dark in light mode

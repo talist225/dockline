@@ -69,6 +69,23 @@ pub fn set_dock_width(window: WebviewWindow, width: f64) {
     }
 }
 
+/// Live activity: camera and microphone in use, copies.
+#[tauri::command]
+pub fn get_activity() -> super::activity::Activity {
+    super::activity::current()
+}
+
+/// A live activity in the island: bring it back for a moment if it stepped
+/// aside for a window.
+#[tauri::command]
+pub fn island_peek(app: AppHandle, window: WebviewWindow, ms: u64) {
+    if !crate::config::current().top_bar.live.peek {
+        return;
+    }
+    let label = window.label().to_string();
+    let _ = app.run_on_main_thread(move || bars::peek(&label, ms));
+}
+
 /// Edit mode is shared: turning it on in one bar turns it on in all.
 #[tauri::command]
 pub fn set_edit_mode(app: AppHandle, on: bool) {

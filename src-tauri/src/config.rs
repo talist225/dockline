@@ -210,6 +210,28 @@ impl Default for AiUsageConfig {
     }
 }
 
+/// What the island shows as it happens ("live activity").
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct LiveConfig {
+    /// A dot while an app uses the camera or the microphone.
+    pub privacy: bool,
+    /// Charging started or stopped.
+    pub power: bool,
+    /// Something was copied.
+    pub copy: bool,
+    /// The volume while it changes from the island.
+    pub volume: bool,
+    /// Bring the island back for a moment when it stepped aside for a window.
+    pub peek: bool,
+}
+
+impl Default for LiveConfig {
+    fn default() -> Self {
+        Self { privacy: true, power: true, copy: true, volume: true, peek: true }
+    }
+}
+
 /// Size of the collapsed handle (logical px).
 pub const HANDLE_WIDTH: f64 = 116.0;
 /// Tall enough for the island's bold values and gauges.
@@ -231,6 +253,7 @@ pub struct TopBarConfig {
     pub height: f64,
     pub margin: f64,
     pub zones: TopZones,
+    pub live: LiveConfig,
 }
 
 impl Default for TopBarConfig {
@@ -245,6 +268,7 @@ impl Default for TopBarConfig {
             height: 38.0,
             margin: 8.0,
             zones: TopZones::default(),
+            live: LiveConfig::default(),
         }
     }
 }
@@ -539,6 +563,14 @@ mod tests {
         let c = c.sanitized();
         assert_eq!(c.ai_usage.providers, ["codex", "claude"]);
         assert_eq!(c.ai_usage.island_window, "short");
+    }
+
+    #[test]
+    fn live_activity_is_on_for_older_settings() {
+        let c: Config = serde_json::from_str(r#"{"topBar":{"enabled":true}}"#).unwrap();
+        assert_eq!(c.top_bar.live, LiveConfig::default());
+        let off: Config = serde_json::from_str(r#"{"topBar":{"live":{"copy":false}}}"#).unwrap();
+        assert!(!off.top_bar.live.copy && off.top_bar.live.privacy);
     }
 
     #[test]

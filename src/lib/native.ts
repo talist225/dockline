@@ -65,6 +65,18 @@ export type SystemStatus = {
   network: { connected: boolean; kind: "wifi" | "ethernet" | "none"; name: string | null; signal: number | null };
 };
 
+/** An app using the camera or the microphone. */
+export type ActivityUser = { exe: string | null; package: string | null };
+
+export type Activity = {
+  camera: ActivityUser[];
+  microphone: ActivityUser[];
+  /** Goes up by one for every copy. */
+  copies: number;
+  /** What the last copy was. */
+  copied: "text" | "image" | "files" | "other" | null;
+};
+
 export type TrayIcon = {
   /** For clicks, this session only. */
   id: string;
@@ -130,6 +142,9 @@ export const native = {
   getSystemStatus: () => invoke<SystemStatus>("get_system_status"),
   getAiUsage: () => invoke<AiUsageSnapshot>("get_ai_usage"),
   refreshAiUsage: () => invoke<void>("refresh_ai_usage"),
+  getActivity: () => invoke<Activity>("get_activity"),
+  /** Bring the island back for `ms` if it stepped aside for a window. */
+  islandPeek: (ms: number) => invoke<void>("island_peek", { ms }),
   setVolume: (level: number) => invoke<void>("set_volume", { level }),
   setMute: (muted: boolean) => invoke<void>("set_mute", { muted }),
   openWindowsSettings: (page: SettingsPage) => invoke<void>("open_windows_settings", { page }),

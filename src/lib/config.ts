@@ -26,6 +26,22 @@ export type WidgetRef = {
 };
 
 export type TopBarMode = "bar" | "collapsed";
+
+/** The island's live activity: what it shows as it happens. */
+export type LiveConfig = {
+  /** A dot while an app uses the camera or the microphone. */
+  privacy: boolean;
+  /** Charging started or stopped. */
+  power: boolean;
+  /** Something was copied. */
+  copy: boolean;
+  /** The volume while it changes from the island. */
+  volume: boolean;
+  /** Come back for a moment when it stepped aside for a window. */
+  peek: boolean;
+};
+
+export const DEFAULT_LIVE: LiveConfig = { privacy: true, power: true, copy: true, volume: true, peek: true };
 export type HandleItem = "clock" | "date" | "media" | "status" | "performance" | "notifications" | "ai";
 export const HANDLE_ITEMS: { id: HandleItem; label: string; hint: string }[] = [
   { id: "clock", label: "שעה", hint: "08:30" },
@@ -75,6 +91,8 @@ export type Config = {
     height: number;
     margin: number;
     zones: { start: WidgetRef[]; center: WidgetRef[]; end: WidgetRef[] };
+    /** What the island shows as it happens. */
+    live: LiveConfig;
   };
   dock: {
     /** Step aside: never, when a window covers the dock, or always. */

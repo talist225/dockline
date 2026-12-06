@@ -66,6 +66,8 @@ pub fn run() {
         win::commands::get_system_status,
         win::commands::get_ai_usage,
         win::commands::refresh_ai_usage,
+        win::commands::get_activity,
+        win::commands::island_peek,
         win::commands::set_volume,
         win::commands::set_mute,
         win::commands::open_windows_settings,

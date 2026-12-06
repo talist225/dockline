@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { saveConfig, type Appearance, type BarStyle, type TopBarMode, type BarEdge, type Config, type Material, type MonitorMode, type ShelfStyle, type WindowsFrom } from "../lib/config";
+import { DEFAULT_LIVE, saveConfig, type Appearance, type LiveConfig, type BarStyle, type TopBarMode, type BarEdge, type Config, type Material, type MonitorMode, type ShelfStyle, type WindowsFrom } from "../lib/config";
 import { native, type AppInfo } from "../lib/native";
 import TraySettings from "./TraySettings";
 import { useSystemColors } from "../lib/system";
@@ -96,6 +96,8 @@ export default function Settings({ config: live }: { config: Config }) {
   const set = <K extends keyof Config>(key: K, value: Config[K]) => update({ ...config, [key]: value });
   const theme = (patch: Partial<Config["theme"]>) => set("theme", { ...config.theme, ...patch });
   const topBar = (patch: Partial<Config["topBar"]>) => set("topBar", { ...config.topBar, ...patch });
+  const activity = { ...DEFAULT_LIVE, ...config.topBar.live };
+  const setLive = (patch: Partial<LiveConfig>) => topBar({ live: { ...activity, ...patch } });
   const dock = (patch: Partial<Config["dock"]>) => set("dock", { ...config.dock, ...patch });
 
   const fontList = (current: string, suggested: string[]) => {
@@ -341,6 +343,25 @@ export default function Settings({ config: live }: { config: Config }) {
             </Row>
             </>
             )}
+          </Card>
+        )}
+        {section === "topBar" && config.topBar.mode === "collapsed" && (
+          <Card title="פעילות חיה">
+            <Row label="מצלמה ומיקרופון" hint="נקודה ירוקה כשאפליקציה משתמשת במצלמה, כתומה למיקרופון, ושם האפליקציה כשזה מתחיל">
+              <Toggle label="מצלמה ומיקרופון" checked={activity.privacy} onChange={(privacy) => setLive({ privacy })} />
+            </Row>
+            <Row label="טעינה" hint="כשמחברים או מנתקים את המטען">
+              <Toggle label="טעינה" checked={activity.power} onChange={(power) => setLive({ power })} />
+            </Row>
+            <Row label="העתקה" hint="מה הועתק: טקסט, תמונה או קבצים. התוכן עצמו לא נקרא, והעתקות ממנהלי סיסמאות לא מוצגות">
+              <Toggle label="העתקה" checked={activity.copy} onChange={(copy) => setLive({ copy })} />
+            </Row>
+            <Row label="עוצמת שמע" hint="פס עוצמה בזמן גלילה על האי">
+              <Toggle label="עוצמת שמע" checked={activity.volume} onChange={(volume) => setLive({ volume })} />
+            </Row>
+            <Row label="לחזור לרגע" hint="כשהאי זז הצידה בגלל חלון, הוא חוזר לרגע כדי להראות מה קרה. לא מעל משחק או וידאו במסך מלא">
+              <Toggle label="לחזור לרגע" checked={activity.peek} onChange={(peek) => setLive({ peek })} />
+            </Row>
           </Card>
         )}
 

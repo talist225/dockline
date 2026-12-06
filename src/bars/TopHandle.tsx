@@ -9,6 +9,7 @@ import { BellIcon, NetworkIcon, VolumeIcon } from "../widgets/icons";
 import { timeFormat, useMinuteClock } from "../widgets/widgets";
 import { batteryColor, Gauge } from "../widgets/gauges";
 import { AiIslandItem } from "../widgets/aiUsage";
+import { announce, liveOf, LiveView, PrivacyDots, useLiveEvent, useLiveWatchers } from "./liveActivity";
 
 /** Wait this long on hover before opening, so passing the mouse by doesn't. */
 const OPEN_DELAY = 140;
@@ -116,6 +117,8 @@ export default function TopHandle({ config }: { config: Config }) {
   const items = (config.topBar.handleItems?.length ? config.topBar.handleItems : ["clock"]) as HandleItem[];
   // Music without a track takes no room (and no divider).
   const visible = items.filter((item) => item !== "media" || media);
+  useLiveWatchers(config);
+  const live = useLiveEvent();
 
   // Report the width the content needs, so the window fits it.
   useLayoutEffect(() => {
@@ -141,7 +144,9 @@ export default function TopHandle({ config }: { config: Config }) {
   };
 
   const onWheel = (event: WheelEvent) => {
-    if (items.includes("status")) nudgeVolume(event.deltaY < 0 ? 2 : -2);
+    if (!items.includes("status")) return;
+    nudgeVolume(event.deltaY < 0 ? 2 : -2);
+    if (liveOf(config).volume) announce({ kind: "volume" });
   };
 
   const onContextMenu = async (event: MouseEvent) => {
@@ -183,10 +188,19 @@ export default function TopHandle({ config }: { config: Config }) {
       className="island flex items-center justify-center"
       style={{ paddingInline: PAD_X }}
     >
-      <span ref={content} className="flex items-center gap-4 whitespace-nowrap">
-        {visible.map((item) => (
-          <Fragment key={item}>{ITEMS[item](config)}</Fragment>
-        ))}
+      <span ref={content} className="flex items-center gap-3 whitespace-nowrap">
+        {live?.event.kind !== "privacy" && <PrivacyDots config={config} />}
+        {live ? (
+          <span key={`live-${live.id}`} className="island-swap flex items-center gap-2" role="status">
+            <LiveView event={live.event} />
+          </span>
+        ) : (
+          <span key="items" className="island-swap flex items-center gap-4">
+            {visible.map((item) => (
+              <Fragment key={item}>{ITEMS[item](config)}</Fragment>
+            ))}
+          </span>
+        )}
       </span>
     </button>
   );

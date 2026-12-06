@@ -3,6 +3,7 @@
 //! taskbar back.
 
 mod actions;
+mod activity;
 mod ai_usage;
 mod app_ids;
 mod appbar;
@@ -146,6 +147,10 @@ pub fn start(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
         let _ = system_emitter.emit("system-changed", status);
     }));
     let usage_emitter = app.clone();
+    let activity_emitter = app.clone();
+    activity::start(Box::new(move |activity| {
+        let _ = activity_emitter.emit("activity-changed", activity);
+    }));
     ai_usage::start(Box::new(move |snapshot| {
         let _ = usage_emitter.emit("ai-usage-changed", snapshot);
     }));
