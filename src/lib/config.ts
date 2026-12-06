@@ -116,6 +116,8 @@ export type Config = {
     /** What the island shows: the short window (5 hours) or the week. */
     islandWindow: "short" | "week";
   };
+  /** A thin accent-coloured outline around the active window. */
+  focusFrame: { enabled: boolean; thickness: number };
 };
 
 export type ZoneKey = "topBar.start" | "topBar.center" | "topBar.end" | "dock.start" | "dock.end";

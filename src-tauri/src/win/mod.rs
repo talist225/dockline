@@ -15,6 +15,7 @@ mod desktop_icons;
 mod desktop_layouts;
 mod encode;
 mod file_watch;
+mod focus_frame;
 mod fonts;
 mod fullscreen;
 mod hotkeys;
@@ -127,6 +128,7 @@ pub fn start(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
         let _ = emitter.run_on_main_thread(bars::check_overlap);
     }));
     fullscreen::evaluate();
+    focus_frame::refresh();
 
     let media_emitter = app.clone();
     media::start(Box::new(move |info| {
@@ -185,7 +187,13 @@ pub fn apply_config(app: &AppHandle, next: Config) {
     if previous.ai_usage != next.ai_usage || previous.top_bar.enabled != next.top_bar.enabled {
         ai_usage::refresh();
     }
-    let _ = app.run_on_main_thread(move || bars::on_config_changed(&previous, &next));
+    let frame_changed = previous.focus_frame != next.focus_frame || previous.theme != next.theme;
+    let _ = app.run_on_main_thread(move || {
+        bars::on_config_changed(&previous, &next);
+        if frame_changed {
+            focus_frame::refresh();
+        }
+    });
 }
 
 /// Puts the native taskbar back. Safe to call more than once.
@@ -235,6 +243,7 @@ pub fn on_colors_changed() {
     if changed.unwrap_or(false) {
         bars::emit_all("system-colors", next);
         bars::reapply_materials();
+        focus_frame::refresh();
     }
 }
 

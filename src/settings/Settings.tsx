@@ -98,6 +98,7 @@ export default function Settings({ config: live }: { config: Config }) {
   const topBar = (patch: Partial<Config["topBar"]>) => set("topBar", { ...config.topBar, ...patch });
   const activity = { ...DEFAULT_LIVE, ...config.topBar.live };
   const setLive = (patch: Partial<LiveConfig>) => topBar({ live: { ...activity, ...patch } });
+  const frame = config.focusFrame ?? { enabled: true, thickness: 2 };
   const dock = (patch: Partial<Config["dock"]>) => set("dock", { ...config.dock, ...patch });
 
   const fontList = (current: string, suggested: string[]) => {
@@ -228,6 +229,27 @@ export default function Settings({ config: live }: { config: Config }) {
               <Row label="עיגול פינות" hint="של ה-dock, ושל השורה העליונה כשהיא אטומה" htmlFor="radius">
                 <Slider id="radius" value={config.theme.radius} min={0} max={32} unit="px" onChange={(radius) => theme({ radius })} />
               </Row>
+            </Card>
+            <Card title="החלון הפעיל">
+              <Row label="הדגשת החלון הפעיל" hint="מסגרת דקה בצבע ההדגשה סביב החלון שעובדים בו. לא על חלון מוגדל או במסך מלא">
+                <Toggle
+                  label="הדגשת החלון הפעיל"
+                  checked={frame.enabled}
+                  onChange={(enabled) => set("focusFrame", { ...frame, enabled })}
+                />
+              </Row>
+              {frame.enabled && (
+                <Row label="עובי" htmlFor="focus-thickness">
+                  <Slider
+                    id="focus-thickness"
+                    value={frame.thickness}
+                    min={1}
+                    max={6}
+                    unit="px"
+                    onChange={(thickness) => set("focusFrame", { ...frame, thickness })}
+                  />
+                </Row>
+              )}
             </Card>
             <Card title="גופנים">
               <Row label="גופן ממשק" htmlFor="font">

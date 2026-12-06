@@ -210,6 +210,21 @@ impl Default for AiUsageConfig {
     }
 }
 
+/// A thin accent-coloured outline around the active window.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct FocusFrameConfig {
+    pub enabled: bool,
+    /// Logical px.
+    pub thickness: f64,
+}
+
+impl Default for FocusFrameConfig {
+    fn default() -> Self {
+        Self { enabled: true, thickness: 2.0 }
+    }
+}
+
 /// What the island shows as it happens ("live activity").
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase", default)]
@@ -343,6 +358,7 @@ pub struct Config {
     pub top_bar: TopBarConfig,
     pub dock: DockConfig,
     pub ai_usage: AiUsageConfig,
+    pub focus_frame: FocusFrameConfig,
 }
 
 impl Default for Config {
@@ -355,6 +371,7 @@ impl Default for Config {
             top_bar: TopBarConfig::default(),
             dock: DockConfig::default(),
             ai_usage: AiUsageConfig::default(),
+            focus_frame: FocusFrameConfig::default(),
         }
     }
 }
@@ -402,6 +419,11 @@ impl Config {
             items.push("clock".into());
         }
         self.top_bar.handle_items = items;
+        self.focus_frame.thickness = if self.focus_frame.thickness.is_finite() {
+            self.focus_frame.thickness.clamp(1.0, 6.0)
+        } else {
+            2.0
+        };
         let mut providers: Vec<String> = Vec::new();
         for provider in &self.ai_usage.providers {
             if AI_PROVIDERS.contains(&provider.as_str()) && !providers.contains(provider) {
@@ -571,6 +593,14 @@ mod tests {
         assert_eq!(c.top_bar.live, LiveConfig::default());
         let off: Config = serde_json::from_str(r#"{"topBar":{"live":{"copy":false}}}"#).unwrap();
         assert!(!off.top_bar.live.copy && off.top_bar.live.privacy);
+    }
+
+    #[test]
+    fn focus_frame_is_on_and_kept_in_range() {
+        let c: Config = serde_json::from_str("{}").unwrap();
+        assert!(c.focus_frame.enabled);
+        let wide: Config = serde_json::from_str(r#"{"focusFrame":{"thickness":40}}"#).unwrap();
+        assert_eq!(wide.sanitized().focus_frame.thickness, 6.0);
     }
 
     #[test]

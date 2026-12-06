@@ -2,6 +2,12 @@
 
 All notable changes to Dockline. Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.18.0
+
+### Added
+- The active window gets a thin outline in the accent colour, so it's clear which window you're working in. It hugs the window's rounded corners (square when the window is snapped to the screen's edges), follows it as it moves and resizes, and steps aside for minimized, maximized and full-screen windows. It sits just outside the window, so it never covers it or anything above it, and takes no clicks.
+- Settings › Look › "The active window": turn the outline on or off and set its thickness (1–6 px).
+
 ## 0.17.1
 
 ### Fixed

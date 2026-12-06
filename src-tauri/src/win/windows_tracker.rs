@@ -293,6 +293,7 @@ unsafe extern "system" fn on_event(
     } else {
         refresh_soon();
     }
+    super::focus_frame::on_window_event(event, hwnd.0 as isize);
 }
 
 static REFRESH_TIMER: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
@@ -375,4 +376,5 @@ unsafe extern "system" fn on_location(
         return;
     }
     super::fullscreen::evaluate_soon();
+    super::focus_frame::on_location(hwnd.0 as isize);
 }

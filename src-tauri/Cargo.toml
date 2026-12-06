@@ -1,6 +1,6 @@
 [package]
 name = "dockline"
-version = "0.17.1"
+version = "0.18.0"
 description = "A glass dock and top bar for Windows"
 authors = ["talist225"]
 license = "MIT"
