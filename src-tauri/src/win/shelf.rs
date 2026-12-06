@@ -14,7 +14,7 @@ use std::sync::{Mutex, OnceLock};
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 use windows::Win32::Foundation::{HWND, RECT};
 use windows::Win32::UI::WindowsAndMessaging::{
-    KillTimer, SetTimer, SetWindowPos, ShowWindow, SWP_NOACTIVATE, SWP_NOZORDER, SW_HIDE, SW_SHOWNOACTIVATE,
+    GetWindowRect, KillTimer, SetTimer, SetWindowPos, ShowWindow, SWP_NOACTIVATE, SWP_NOZORDER, SW_HIDE, SW_SHOWNOACTIVATE,
 };
 
 use super::{bars, monitors, to_hwnd, window_style};
@@ -128,7 +128,15 @@ pub fn sync() -> bool {
         unsafe {
             match place {
                 Some(r) => {
-                    let _ = SetWindowPos(hwnd, None, r.left, r.top, r.right - r.left, r.bottom - r.top, SWP_NOACTIVATE | SWP_NOZORDER);
+                    // Moving onto a monitor with another scale makes the
+                    // window grow or shrink by the ratio; put it right again.
+                    for _ in 0..2 {
+                        let _ = SetWindowPos(hwnd, None, r.left, r.top, r.right - r.left, r.bottom - r.top, SWP_NOACTIVATE | SWP_NOZORDER);
+                        let mut now = RECT::default();
+                        if GetWindowRect(hwnd, &mut now).is_err() || now == r {
+                            break;
+                        }
+                    }
                     let _ = ShowWindow(hwnd, SW_SHOWNOACTIVATE);
                 }
                 None => {

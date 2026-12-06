@@ -2,6 +2,11 @@
 
 All notable changes to Dockline. Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.18.2
+
+### Fixed
+- On a monitor with a different Windows scale from the main one (300% next to 100%, for example), the fade beside the dock came out three times too big and only its faint top showed. It's now put back to the strip's exact size after Windows rescales it.
+
 ## 0.18.1
 
 ### Fixed
