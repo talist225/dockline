@@ -1,0 +1,33 @@
+﻿=== time: 2026-11-21T08:36:33.9790378+02:00
+=== os: Microsoft Windows NT 10.0.26300.0
+=== screens (bounds / work area)
+\\.\DISPLAY1 primary=True bounds={X=0,Y=0,Width=2048,Height=1152} work={X=0,Y=0,Width=2048,Height=1152}
+\\.\DISPLAY2 primary=False bounds={X=2560,Y=0,Width=1920,Height=1080} work={X=2560,Y=0,Width=1920,Height=1080}
+=== windows taskbar auto-hide (StuckRects3 byte 8: 3=on 2=off)
+settings=30 00 00 00 fe ff ff ff 02 00 00 00 03 00 00 00 3c 00 00 00 3c 00 00 00 00 00 00 00 64 05 00 00 00 0a 00 00 a0 05 00 00 78 00 00 00 01 00 00 00
+byte8=2
+=== taskbar running
+14824 C:\Program Files\Taskbar\taskbar.exe started=11/21/2026 08:35:48
+29568 C:\Program Files\Taskbar\taskbar.exe started=11/21/2026 08:35:47
+=== desktop bags (names, sizes)
+-- 1\Desktop
+   FFlags = 1075839524
+   Mode = 1
+   LogicalViewMode = 3
+   IconSize = 50
+   Sort = 20
+   GroupView = 0
+   GroupByKey:FMTID = {00000000-0000-0000-0000-000000000000}
+   GroupByKey:PID = 0
+   GroupByDirection = 1
+   IconLayouts = 17656
+   IconNameVersion = 1
+exported desktop-bags.reg: True
+=== restore points (may need admin)
+not available: Access denied 
+=== previous versions of the user registry (shadow copies)
+not available: Initialization failure 
+=== our logs
+copied desktop-icons.log
+copied config.json
+copied desktop-layouts.txt

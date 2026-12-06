@@ -1,0 +1,14 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Bars on every monitor and the settings window",
+  "windows": [
+    "topbar-*",
+    "dock-*",
+    "settings",
+    "popup"
+  ],
+  "permissions": [
+    "core:default"
+  ]
+}

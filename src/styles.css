@@ -1,0 +1,524 @@
+@import "tailwindcss";
+
+@theme {
+  --font-ui: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "Cascadia Mono", "Cascadia Code", Consolas, monospace;
+  --color-ink: #f1effa;
+  --color-muted: #a9a5c4;
+  --color-accent: #a99bff;
+}
+
+/* Bar surface. With Windows acrylic the blur comes from DWM, so the page
+   itself stays almost clear. Without it we fall back to a solid tint. */
+:root {
+  color-scheme: dark;
+  /* Top bar: Windows acrylic does the blur, the page adds a light tint. */
+  --bar-fill: rgba(18, 16, 38, 0.18);
+  --bar-border: rgba(255, 255, 255, 0.1);
+  /* Dock: drawn in CSS (no OS blur), so it is more opaque. */
+  --dock-fill: rgba(22, 20, 46, 0.86);
+}
+:root[data-material="solid"] {
+  --bar-fill: #1a1736;
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --bar-fill: #1a1736;
+    --dock-fill: #1a1736;
+    --popup-fill: #1a1736;
+  }
+}
+
+/* ---- Glass ----
+   The blur itself comes from Windows (acrylic) where a window has it; these
+   layers only add what makes glass read as glass: a lit top edge, a faint
+   sheen, a hairline. All static paint: no filters, no per-frame cost. */
+:root {
+  --glass-stroke: rgba(255, 255, 255, 0.1);
+  --glass-edge: rgba(255, 255, 255, 0.3);
+  --glass-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0) 45%);
+  --glass-inner: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --card-fill: rgba(255, 255, 255, 0.045);
+  --card-stroke: rgba(255, 255, 255, 0.08);
+  --card-radius: 14px;
+  --popup-fill: rgba(22, 20, 46, 0.94);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* With acrylic behind the popup, the page only tints it. */
+:root[data-material="acrylic"][data-window="popup"] {
+  --popup-fill: rgba(20, 18, 42, 0.5);
+}
+/* Minimal: flat, quiet, no lit edges. */
+:root[data-style="minimal"] {
+  --glass-edge: rgba(255, 255, 255, 0.1);
+  --glass-sheen: linear-gradient(transparent, transparent);
+  --glass-inner: none;
+  --card-fill: rgba(255, 255, 255, 0.035);
+  --card-stroke: rgba(255, 255, 255, 0.05);
+}
+/* Pro: denser and squarer, for people who live in the numbers. */
+:root[data-style="pro"] {
+  --glass-edge: rgba(255, 255, 255, 0.16);
+  --glass-sheen: linear-gradient(transparent, transparent);
+  --card-radius: 8px;
+  --card-stroke: rgba(255, 255, 255, 0.1);
+}
+.glass {
+  background: var(--glass-sheen), var(--glass-fill, var(--bar-fill));
+  border: 1px solid var(--glass-stroke);
+  border-top-color: var(--glass-edge);
+  box-shadow: var(--glass-inner);
+}
+[data-dock-edge="top"] .glass,
+.glass-flip {
+  border-top-color: var(--glass-stroke);
+  border-bottom-color: var(--glass-edge);
+}
+.card {
+  border-radius: var(--card-radius);
+  border: 1px solid var(--card-stroke);
+  background: var(--card-fill);
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root,
+  :root[data-material="acrylic"][data-window="popup"] {
+    --popup-fill: #1a1736;
+  }
+}
+/* Interactive cards lift a little toward the light. */
+.card-button {
+  transition:
+    background-color 160ms var(--ease-out),
+    border-color 160ms var(--ease-out),
+    transform 160ms var(--ease-out);
+}
+.card-button:hover {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+.card-button:active {
+  transform: scale(0.97);
+}
+
+/* ---- Dock items ---- */
+.dock-item {
+  flex-direction: column;
+  animation: dock-in 260ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+[data-dock-edge="top"] .dock-item {
+  flex-direction: column-reverse;
+}
+/* A closing app folds away: it fades, shrinks, and gives back its width
+   (and one gap), so the icons next to it slide in instead of leaving a hole. */
+.dock-leaving {
+  pointer-events: none;
+  overflow: hidden;
+  animation: dock-out 220ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+@keyframes dock-in {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+@keyframes dock-out {
+  from {
+    width: var(--w);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.5);
+    width: 0;
+    margin-inline-end: -8px;
+  }
+}
+/* Launched from the dock: bounce until its window appears. */
+.dock-launching {
+  animation: dock-launch 700ms cubic-bezier(0.28, 0.84, 0.42, 1) infinite;
+}
+[data-dock-edge="top"] .dock-launching {
+  animation-name: dock-launch-down;
+}
+@keyframes dock-launch {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  40% {
+    transform: translateY(-12px);
+  }
+  70% {
+    transform: translateY(-2px);
+  }
+}
+@keyframes dock-launch-down {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  40% {
+    transform: translateY(12px);
+  }
+  70% {
+    transform: translateY(2px);
+  }
+}
+/* Icons sit on the glass with a soft contact shadow (painted once). */
+:root[data-style="glass"] .dock-tile > * {
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35));
+}
+/* The app in front: its bar glows a little. */
+.dock-indicator.h-1.w-4 {
+  box-shadow: 0 0 8px color-mix(in srgb, var(--color-accent) 70%, transparent);
+}
+.dock-indicator,
+.dock-indicator > div {
+  transition:
+    width 220ms ease,
+    background-color 220ms ease;
+}
+/* An app asks for attention: a warm ring that pulses. */
+.dock-attention {
+  animation: attention 1.2s ease-in-out infinite;
+}
+@keyframes attention {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 170, 80, 0.75);
+  }
+  50% {
+    box-shadow: 0 0 0 4px rgba(255, 170, 80, 0.25);
+  }
+}
+/* Drop an app onto another to make a folder. */
+.dock-drop-into {
+  box-shadow: 0 0 0 3px var(--color-accent);
+}
+
+/* ---- Popup (previews, folders) ---- */
+.popup-in {
+  animation: popup-in 170ms var(--ease-out) both;
+}
+.popup-from-top {
+  --popup-shift: -6px;
+}
+@keyframes popup-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--popup-shift, 6px)) scale(0.985);
+  }
+}
+.preview-card:hover {
+  border-color: color-mix(in srgb, var(--color-accent) 55%, transparent) !important;
+  background: rgba(255, 255, 255, 0.07) !important;
+}
+
+/* Dock hover: only the icon under the cursor grows. Pure CSS transform on
+   the GPU: no JavaScript per mouse move, no layout changes, no jank. */
+.dock-tile {
+  transform-origin: 50% 100%;
+  transition:
+    transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    opacity 150ms ease-out;
+  will-change: transform;
+}
+[data-dock-icon]:hover .dock-tile {
+  transform: translateY(-2px) scale(var(--dock-hover-scale, 1.27));
+}
+[data-dock-edge="top"] [data-dock-icon]:hover .dock-tile {
+  transform: translateY(2px) scale(var(--dock-hover-scale, 1.27));
+}
+[data-dock-icon]:active .dock-tile {
+  transform: scale(1.12);
+  transition-duration: 90ms;
+}
+[data-dock-edge="top"] .dock-tile {
+  transform-origin: 50% 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dock-tile,
+  .dock-item,
+  .dock-leaving,
+  .dock-launching,
+  .dock-attention,
+  .popup-in,
+  .card-button {
+    transition: none;
+    animation: none;
+  }
+  .dock-attention {
+    box-shadow: 0 0 0 3px rgba(255, 170, 80, 0.7);
+  }
+  [data-dock-icon]:hover .dock-tile,
+  [data-dock-icon]:active .dock-tile {
+    transform: none;
+  }
+  [data-dock-icon]:hover {
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.08);
+  }
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+}
+
+body {
+  font-family: var(--font-ui);
+  color: var(--color-ink);
+}
+
+/* ---- control center ---- */
+.cc-round {
+  display: flex;
+  height: 30px;
+  width: 30px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  color: var(--color-ink);
+  transition: background-color 120ms ease;
+}
+.cc-round:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.1);
+}
+.cc-round:disabled {
+  opacity: 0.4;
+}
+.cc-round-main {
+  height: 34px;
+  width: 34px;
+  background: var(--color-accent);
+  color: var(--on-accent, #0c0b1a);
+}
+.cc-round-main:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-accent) 85%, white);
+}
+.cc-slider {
+  height: 18px;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+.cc-slider::-webkit-slider-runnable-track {
+  height: 5px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--color-accent) var(--fill), rgba(255, 255, 255, 0.14) var(--fill));
+}
+.cc-slider::-webkit-slider-thumb {
+  appearance: none;
+  margin-top: -5.5px;
+  height: 16px;
+  width: 16px;
+  border-radius: 999px;
+  background: #f1effa;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+  transition: transform 120ms ease;
+}
+.cc-slider:active::-webkit-slider-thumb {
+  transform: scale(1.15);
+}
+.cc-slider:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* ---- Light appearance ----
+   Bars and pop-ups only; the settings window stays dark. Most components
+   draw with white at low opacity (made for dark glass); on light glass the
+   same layers become a soft ink. */
+:root[data-light] {
+  color-scheme: light;
+  --color-ink: #1b1930;
+  --color-muted: #5d5976;
+  --bar-border: rgba(28, 24, 56, 0.12);
+  --glass-stroke: rgba(28, 24, 56, 0.1);
+  --glass-edge: rgba(255, 255, 255, 0.95);
+  --glass-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 50%);
+  --glass-inner: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  --card-fill: rgba(255, 255, 255, 0.55);
+  --card-stroke: rgba(28, 24, 56, 0.08);
+  --popup-fill: rgba(248, 247, 252, 0.96);
+}
+:root[data-light][data-material="acrylic"][data-window="popup"] {
+  --popup-fill: rgba(248, 247, 252, 0.62);
+}
+:root[data-light][data-material="solid"] {
+  --bar-fill: #f4f3f9;
+}
+:root[data-light] .card-button:hover {
+  background: rgba(255, 255, 255, 0.85);
+  border-color: rgba(28, 24, 56, 0.14);
+}
+:root[data-light] .hover\:text-white:hover,
+:root[data-light] .text-white {
+  color: var(--color-ink);
+}
+:root[data-light] .bg-black\/20 {
+  background-color: rgba(28, 24, 56, 0.08);
+}
+:root[data-light] .cc-round {
+  color: var(--color-ink);
+}
+:root[data-light] .cc-round-main {
+  color: var(--on-accent);
+}
+:root[data-light] .cc-round:hover:not(:disabled) {
+  background: rgba(28, 24, 56, 0.08);
+}
+:root[data-light] .cc-slider::-webkit-slider-runnable-track {
+  background: linear-gradient(to right, var(--color-accent) var(--fill), rgba(28, 24, 56, 0.14) var(--fill));
+}
+:root[data-light] .cc-slider::-webkit-slider-thumb {
+  background: #ffffff;
+  box-shadow: 0 1px 4px rgba(28, 24, 56, 0.35);
+}
+:root {
+  --dot-color: rgba(241, 239, 250, 0.6);
+}
+:root[data-light] {
+  --dot-color: rgba(28, 24, 56, 0.5);
+}
+:root[data-light] .bg-white\/10 { background-color: rgba(28, 24, 56, 0.06); }
+:root[data-light] .bg-white\/15 { background-color: rgba(28, 24, 56, 0.09); }
+:root[data-light] .bg-white\/5 { background-color: rgba(28, 24, 56, 0.035); }
+:root[data-light] .bg-white\/\[\.03\] { background-color: rgba(28, 24, 56, 0.025); }
+:root[data-light] .bg-white\/\[\.06\] { background-color: rgba(28, 24, 56, 0.045); }
+:root[data-light] .bg-white\/\[\.07\] { background-color: rgba(28, 24, 56, 0.05); }
+:root[data-light] .bg-white\/\[\.08\] { background-color: rgba(28, 24, 56, 0.06); }
+:root[data-light] .hover\:bg-white\/10:hover { background-color: rgba(28, 24, 56, 0.07); }
+:root[data-light] .hover\:bg-white\/15:hover { background-color: rgba(28, 24, 56, 0.1); }
+:root[data-light] .hover\:bg-white\/30:hover { background-color: rgba(28, 24, 56, 0.16); }
+:root[data-light] .hover\:bg-white\/\[\.04\]:hover { background-color: rgba(28, 24, 56, 0.035); }
+:root[data-light] .hover\:bg-white\/\[\.06\]:hover { background-color: rgba(28, 24, 56, 0.05); }
+:root[data-light] .hover\:bg-white\/\[\.08\]:hover { background-color: rgba(28, 24, 56, 0.06); }
+:root[data-light] .hover\:bg-white\/\[\.11\]:hover { background-color: rgba(28, 24, 56, 0.08); }
+:root[data-light] .hover\:bg-white\/\[\.12\]:hover { background-color: rgba(28, 24, 56, 0.09); }
+:root[data-light] .border-white\/10 { border-color: rgba(28, 24, 56, 0.1); }
+:root[data-light] .border-white\/15 { border-color: rgba(28, 24, 56, 0.14); }
+:root[data-light] .border-white\/20 { border-color: rgba(28, 24, 56, 0.18); }
+:root[data-light] .border-white\/30 { border-color: rgba(28, 24, 56, 0.24); }
+:root[data-light] .border-white\/\[\.06\] { border-color: rgba(28, 24, 56, 0.07); }
+:root[data-light] .border-white\/\[\.07\] { border-color: rgba(28, 24, 56, 0.08); }
+
+/* ---- collapsed handle ---- */
+.handle-eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 1.5px;
+  height: 10px;
+}
+.handle-eq i {
+  width: 2px;
+  height: 10px;
+  border-radius: 1px;
+  background: var(--color-accent);
+  transform: scaleY(0.3);
+  transform-origin: bottom;
+}
+.handle-eq.playing i {
+  animation: handle-eq 900ms ease-in-out infinite;
+}
+.handle-eq.playing i:nth-child(2) {
+  animation-delay: -300ms;
+}
+.handle-eq.playing i:nth-child(3) {
+  animation-delay: -600ms;
+}
+/* transform only: moves on the GPU compositor, no layout or paint. */
+@keyframes handle-eq {
+  0%,
+  100% {
+    transform: scaleY(0.3);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .handle-eq.playing i {
+    animation: none;
+    transform: scaleY(0.7);
+  }
+}
+
+/* Win+number: hold Win and each icon shows its number. */
+.dock-hint {
+  position: absolute;
+  top: -3px;
+  left: 50%;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 6px;
+  font: 600 11px/17px var(--font-ui, system-ui);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  color: #fff;
+  background: rgba(18, 18, 24, 0.86);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16), 0 2px 6px rgba(0, 0, 0, 0.35);
+  transform: translateX(-50%);
+  animation: dock-hint-in 140ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  pointer-events: none;
+}
+[data-dock-edge="top"] .dock-hint {
+  top: auto;
+  bottom: -3px;
+}
+:root[data-light] .dock-hint {
+  color: #1d1d22;
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.1), 0 2px 6px rgba(0, 0, 0, 0.18);
+}
+@keyframes dock-hint-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 4px) scale(0.85);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dock-hint {
+    animation: none;
+  }
+}
+
+/* ---- Stepping aside ----
+   The dock, when it hides (a window over it, auto-hide, full screen),
+   slides toward its screen edge and fades; it comes back the same way. Rust
+   hides the window after the slide (bars.rs, HIDE_ANIMATION_MS = 200).
+   The top bar's glass is its window, so Rust slides that window instead
+   (slide.rs). */
+:root[data-window="dock"] #root {
+  transition:
+    transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 170ms ease;
+}
+:root[data-window="dock"][data-away] #root {
+  opacity: 0;
+  transition:
+    transform 180ms cubic-bezier(0.4, 0, 1, 1),
+    opacity 150ms ease-in;
+}
+:root[data-away][data-edge="top"] #root {
+  transform: translateY(-105%);
+}
+:root[data-away][data-edge="bottom"] #root {
+  transform: translateY(105%);
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-window="dock"] #root {
+    transition: opacity 120ms linear;
+  }
+  :root[data-away][data-edge] #root {
+    transform: none;
+  }
+}

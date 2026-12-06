@@ -1,0 +1,54 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Dockline",
+  "version": "0.13.0",
+  "identifier": "com.tal.taskbar",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis"
+    ],
+    "publisher": "talist225",
+    "copyright": "© 2026 talist225. MIT License.",
+    "homepage": "https://github.com/talist225/dockline",
+    "license": "MIT",
+    "category": "Utility",
+    "shortDescription": "A glass dock and top bar for Windows",
+    "longDescription": "Dockline replaces the Windows taskbar with a glass dock and a top bar: live window previews, tray icons, media, a control center, Win+number shortcuts, and both monitors.",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": [
+          "English",
+          "Hebrew"
+        ],
+        "displayLanguageSelector": false,
+        "installerIcon": "icons/icon.ico",
+        "headerImage": "windows/installer-header.bmp",
+        "sidebarImage": "windows/installer-sidebar.bmp",
+        "installerHooks": "windows/hooks.nsh",
+        "compression": "lzma"
+      }
+    }
+  },
+  "mainBinaryName": "Dockline"
+}

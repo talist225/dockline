@@ -1,0 +1,86 @@
+{
+  "version": 3,
+  "monitors": "all",
+  "theme": {
+    "accent": "#A99BFF",
+    "font": "Segoe UI Variable Text",
+    "monoFont": "Cascadia Mono",
+    "radius": 22.0,
+    "material": "solid",
+    "barOpacity": 0.18,
+    "dockOpacity": 0.86
+  },
+  "topBar": {
+    "enabled": true,
+    "mode": "collapsed",
+    "position": "top",
+    "height": 45.0,
+    "margin": 8.0,
+    "zones": {
+      "start": [
+        {
+          "id": "start-1",
+          "widget": "start",
+          "options": {}
+        },
+        {
+          "id": "search-1",
+          "widget": "search",
+          "options": {}
+        },
+        {
+          "id": "divider-1",
+          "widget": "divider",
+          "options": {}
+        },
+        {
+          "id": "active-1",
+          "widget": "activeWindow",
+          "options": {}
+        }
+      ],
+      "center": [],
+      "end": [
+        {
+          "id": "media-1",
+          "widget": "media",
+          "options": {}
+        },
+        {
+          "id": "tray-1",
+          "widget": "tray",
+          "options": {}
+        },
+        {
+          "id": "status-1",
+          "widget": "systemStatus",
+          "options": {}
+        },
+        {
+          "id": "notifications-1",
+          "widget": "notifications",
+          "options": {}
+        },
+        {
+          "id": "clock-mwpjz4k2",
+          "widget": "clock",
+          "options": {
+            "showDate": true
+          }
+        }
+      ]
+    }
+  },
+  "dock": {
+    "enabled": true,
+    "position": "bottom",
+    "iconSize": 44.0,
+    "hoverScale": 1.27,
+    "margin": 6.0,
+    "windowsFrom": "all",
+    "zones": {
+      "start": [],
+      "end": []
+    }
+  }
+}
