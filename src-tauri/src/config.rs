@@ -263,7 +263,19 @@ pub struct DockConfig {
     pub windows_from: WindowsFrom,
     /// Win+1..9 and Win+0 open the dock's apps, like the Windows taskbar.
     pub shortcuts: bool,
+    /// What fills the strip the dock keeps at the screen edge, beside it.
+    pub shelf: ShelfStyle,
     pub zones: DockZones,
+}
+
+/// The strip beside the dock: a soft fade, frosted glass, or nothing.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum ShelfStyle {
+    Off,
+    #[default]
+    Fade,
+    Blur,
 }
 
 /// Seelen's and macOS's dock hide modes.
@@ -287,6 +299,7 @@ impl Default for DockConfig {
             margin: 6.0,
             windows_from: WindowsFrom::All,
             shortcuts: true,
+            shelf: ShelfStyle::Fade,
             zones: DockZones::default(),
         }
     }

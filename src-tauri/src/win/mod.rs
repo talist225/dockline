@@ -22,6 +22,7 @@ mod media;
 mod monitors;
 mod native_taskbar;
 mod popup;
+mod shelf;
 mod slide;
 mod system;
 mod system_colors;
@@ -109,6 +110,7 @@ pub fn start(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     install_panic_restore();
 
     bars::init(app);
+    shelf::init(app);
     bars::reconcile();
     bars::update_auto_hide();
     hotkeys::sync();

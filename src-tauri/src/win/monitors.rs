@@ -14,6 +14,8 @@ const MONITORINFOF_PRIMARY: u32 = 1;
 pub struct Monitor {
     pub device: String,
     pub rect: RECT,
+    /// The part windows may use (without the room bars keep at the edges).
+    pub work: RECT,
     /// 1.0 = 100% scaling.
     pub scale: f64,
     pub primary: bool,
@@ -32,6 +34,7 @@ fn describe(monitor: HMONITOR) -> Option<Monitor> {
         Some(Monitor {
             device: String::from_utf16_lossy(&info.szDevice[..len]),
             rect: info.monitorInfo.rcMonitor,
+            work: info.monitorInfo.rcWork,
             scale: dpi_x as f64 / 96.0,
             primary: info.monitorInfo.dwFlags & MONITORINFOF_PRIMARY != 0,
         })

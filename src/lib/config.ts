@@ -40,6 +40,7 @@ export type ThemeStyle = "glass" | "minimal" | "pro";
 export type Appearance = "dark" | "light" | "auto";
 export type AccentSource = "custom" | "windows";
 export type BarStyle = "strip" | "islands";
+export type ShelfStyle = "fade" | "blur" | "off";
 
 export type Config = {
   /** Windows' own taskbar space stays reserved; desktop icons never move. */
@@ -85,6 +86,8 @@ export type Config = {
     windowsFrom: WindowsFrom;
     /** Win+1..9, Win+0 open the dock's apps. */
     shortcuts: boolean;
+    /** What fills the strip the dock keeps at the screen edge, beside it. */
+    shelf: ShelfStyle;
     zones: { start: WidgetRef[]; end: WidgetRef[] };
   };
   /** AI plan usage in the top bar. */

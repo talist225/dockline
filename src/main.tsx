@@ -10,14 +10,23 @@ import TopBar from "./bars/TopBar";
 import Dock from "./dock/Dock";
 import Settings from "./settings/Settings";
 import Popup from "./popup/Popup";
+import Shelf from "./dock/Shelf";
 import { blockStrayFileDrops } from "./lib/files";
 import "./styles.css";
 
 // The same page runs in every window; the label says which one it is:
-// "topbar-N" / "dock-N" (one per monitor), "popup" or "settings".
+// "topbar-N" / "dock-N" / "shelf-N" (one per monitor), "popup" or "settings".
 const label = getCurrentWindow().label;
 const kind =
-  label === "settings" ? "settings" : label === "popup" ? "popup" : label.startsWith("dock") ? "dock" : "top";
+  label === "settings"
+    ? "settings"
+    : label === "popup"
+      ? "popup"
+      : label.startsWith("dock")
+        ? "dock"
+        : label.startsWith("shelf")
+          ? "shelf"
+          : "top";
 document.documentElement.dataset.window = kind;
 blockStrayFileDrops();
 
@@ -66,13 +75,14 @@ function App() {
   // Which screen edge this bar slides toward when it steps aside.
   useEffect(() => {
     if (!config) return;
-    const edge = kind === "dock" ? config.dock.position : config.topBar.position;
+    const edge = kind === "dock" || kind === "shelf" ? config.dock.position : config.topBar.position;
     document.documentElement.dataset.edge = edge;
   }, [config]);
 
   if (!config) return null;
   if (kind === "settings") return <Settings config={config} />;
   if (kind === "popup") return <Popup />;
+  if (kind === "shelf") return <Shelf config={config} />;
   if (kind === "dock") return identity ? <Dock config={config} identity={identity} /> : null;
   return <TopBar config={config} />;
 }

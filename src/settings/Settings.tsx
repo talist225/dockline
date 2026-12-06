@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { saveConfig, type Appearance, type BarStyle, type TopBarMode, type BarEdge, type Config, type Material, type MonitorMode, type WindowsFrom } from "../lib/config";
+import { saveConfig, type Appearance, type BarStyle, type TopBarMode, type BarEdge, type Config, type Material, type MonitorMode, type ShelfStyle, type WindowsFrom } from "../lib/config";
 import { native, type AppInfo } from "../lib/native";
 import TraySettings from "./TraySettings";
 import { useSystemColors } from "../lib/system";
@@ -368,6 +368,27 @@ export default function Settings({ config: live }: { config: Config }) {
                   { value: "never", label: "אף פעם" },
                   { value: "overlap", label: "כשחלון מכסה" },
                   { value: "always", label: "תמיד" },
+                ]}
+              />
+            </Row>
+            <Row
+              label="הרצועה שליד ה-dock"
+              hint={
+                config.dock.shelf === "blur"
+                  ? "זכוכית מעומעמת לכל רוחב המסך, מאחורי ה-dock"
+                  : config.dock.shelf === "off"
+                    ? "רואים את הרקע של שולחן העבודה כמו שהוא"
+                    : "דעיכה רכה מקצה המסך, עם הילה עדינה מתחת ל-dock"
+              }
+            >
+              <Segmented<ShelfStyle>
+                label="מה ממלא את הרצועה שליד ה-dock"
+                value={config.dock.shelf ?? "fade"}
+                onChange={(shelf) => dock({ shelf })}
+                options={[
+                  { value: "fade", label: "דעיכה" },
+                  { value: "blur", label: "טשטוש" },
+                  { value: "off", label: "בלי" },
                 ]}
               />
             </Row>

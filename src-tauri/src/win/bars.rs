@@ -414,6 +414,7 @@ pub fn reapply_materials() {
         }
     }
     super::popup::apply_material(&cfg);
+    super::shelf::reapply_material();
 }
 
 /// "acrylic" when Windows blur is active behind the top bars.
@@ -440,6 +441,16 @@ pub fn relayout_all() {
     for (raw, layout) in placed {
         appbar::apply(to_hwnd(raw), layout);
     }
+    // The strip beside the dock follows the room the bars keep.
+    super::shelf::sync_soon();
+}
+
+/// Does the dock on this monitor show right now (not stepped aside, not
+/// under a full-screen app)?
+pub fn dock_visible(device: &str) -> bool {
+    BARS.lock()
+        .map(|bars| bars.iter().any(|bar| bar.kind == Kind::Dock && bar.monitor == device && bar.hwnd != 0 && bar.shown))
+        .unwrap_or(false)
 }
 
 /// Settings changed. Main thread.
@@ -478,6 +489,9 @@ pub fn on_config_changed(previous: &Config, next: &Config) {
         || previous.theme.appearance != next.theme.appearance
         || previous.top_bar.style != next.top_bar.style
         || previous.top_bar.mode != next.top_bar.mode;
+    if previous.theme.appearance != next.theme.appearance {
+        super::shelf::reapply_material();
+    }
     if material_changed {
         if let Some(app) = APP.get() {
             let tops: Vec<String> = BARS
@@ -586,6 +600,7 @@ fn sync_visibility() {
         }
     }
     update_reveal_watch();
+    super::shelf::sync();
 }
 
 /// When a bar steps aside. The full top bar reserves its own room, so no

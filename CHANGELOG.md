@@ -6,6 +6,7 @@ All notable changes to Dockline. Versions follow [Semantic Versioning](https://s
 
 ### Added
 - AI plan usage, like Muelle's usage island: the island shows Claude's and Codex's logo, the share of the plan used and a ring; the panel shows a card per plan with the 5-hour window, a usage bar, when it starts over, and the week below it, plus a refresh button. It reads the sign-in Claude Code and Codex already saved on this PC (read only, every 5 minutes) and asks their own usage pages through Windows (system proxy).
+- The strip the dock keeps across the screen edge no longer shows as an empty gap beside it: a soft fade from the edge with a faint glow under the dock fills it, or frosted glass. Settings › Dock › "The strip beside the dock": fade, blur or none. It takes no clicks and steps aside with the dock.
 - Settings › AI usage: choose the plans and their order, whether the island shows them, and whether it shows the 5-hour or the weekly figure. Existing setups get the island item once; turning it off sticks.
 
 ### Changed
