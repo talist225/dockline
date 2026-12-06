@@ -1,7 +1,8 @@
 //! The shelf: the strip Windows keeps free for the dock, across the whole
 //! screen edge. Beside the dock it would show bare wallpaper; a window
-//! behind the dock fills it with a soft fade (or frosted glass), so the
-//! dock sits on something.
+//! behind the dock fills it with a clean fade from the edge, so the dock
+//! sits on something. (No frosted glass: Windows' blur fills the whole
+//! window rectangle and can't fade, so it showed as a hard-edged band.)
 //!
 //! The shelf never takes the mouse or the focus and is not always on top:
 //! the dock stays above it, and it simply goes away under anything that
@@ -26,8 +27,6 @@ struct Shelf {
     hwnd: isize,
     /// Where it is now (None: hidden).
     placed: Option<RECT>,
-    /// The frosted glass behind it, as last set (None: not set yet).
-    blur: Option<bool>,
 }
 
 static APP: OnceLock<AppHandle> = OnceLock::new();
@@ -59,7 +58,6 @@ pub fn sync() {
     let Some(app) = APP.get() else { return };
     let cfg = config::current();
     let on = cfg.dock.enabled && cfg.dock.shelf != ShelfStyle::Off;
-    let blur = cfg.dock.shelf == ShelfStyle::Blur;
     let wanted: Vec<(String, Option<RECT>)> = if on {
         monitors::list()
             .into_iter()
@@ -76,7 +74,7 @@ pub fn sync() {
 
     let mut create: Vec<String> = Vec::new();
     let mut remove: Vec<String> = Vec::new();
-    let mut apply: Vec<(isize, String, Option<RECT>, bool, Option<bool>)> = Vec::new();
+    let mut apply: Vec<(isize, Option<RECT>)> = Vec::new();
     if let Ok(mut shelves) = SHELVES.lock() {
         shelves.retain(|shelf| {
             let keep = wanted.iter().any(|(device, _)| *device == shelf.device);
@@ -91,17 +89,14 @@ pub fn sync() {
                     if shelf.hwnd == 0 {
                         continue;
                     }
-                    let moved = shelf.placed != *place;
-                    let material = (shelf.blur != Some(blur)).then_some(blur);
-                    if moved || material.is_some() {
+                    if shelf.placed != *place {
                         shelf.placed = *place;
-                        shelf.blur = Some(blur);
-                        apply.push((shelf.hwnd, shelf.label.clone(), *place, moved, material));
+                        apply.push((shelf.hwnd, *place));
                     }
                 }
                 None => {
                     let label = format!("shelf-{}", NEXT_ID.fetch_add(1, Ordering::SeqCst));
-                    shelves.push(Shelf { device: device.clone(), label: label.clone(), hwnd: 0, placed: None, blur: None });
+                    shelves.push(Shelf { device: device.clone(), label: label.clone(), hwnd: 0, placed: None });
                     create.push(label);
                 }
             }
@@ -118,15 +113,7 @@ pub fn sync() {
         let app = app.clone();
         std::thread::spawn(move || build(app, label));
     }
-    for (raw, label, place, moved, material) in apply {
-        if let Some(blur) = material {
-            if let Some(window) = app.get_webview_window(&label) {
-                set_material(&window, blur);
-            }
-        }
-        if !moved {
-            continue;
-        }
+    for (raw, place) in apply {
         let hwnd = to_hwnd(raw);
         unsafe {
             match place {
@@ -156,27 +143,6 @@ pub fn sync_soon() {
     if LATER.load(Ordering::SeqCst) == 0 {
         let id = unsafe { SetTimer(None, 0, SETTLE_MS, Some(on_later)) };
         LATER.store(id, Ordering::SeqCst);
-    }
-}
-
-/// Light/dark changed: the glass tint follows. Main thread.
-pub fn reapply_material() {
-    if let Ok(mut shelves) = SHELVES.lock() {
-        for shelf in shelves.iter_mut() {
-            shelf.blur = None;
-        }
-    }
-    sync();
-}
-
-fn set_material(window: &WebviewWindow, blur: bool) {
-    if blur {
-        let cfg = config::current();
-        // A light tint: the page draws the fade on top of the glass.
-        let tint = if super::is_light(&cfg) { (246, 245, 250, 60) } else { (12, 13, 16, 50) };
-        let _ = window_vibrancy::apply_acrylic(window, Some(tint));
-    } else {
-        let _ = window_vibrancy::clear_acrylic(window);
     }
 }
 

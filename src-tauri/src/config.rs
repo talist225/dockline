@@ -268,13 +268,14 @@ pub struct DockConfig {
     pub zones: DockZones,
 }
 
-/// The strip beside the dock: a soft fade, frosted glass, or nothing.
+/// The strip beside the dock: a fade, or nothing.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Default)]
 #[serde(rename_all = "lowercase")]
 pub enum ShelfStyle {
     Off,
     #[default]
     Fade,
+    /// From 0.15.0-0.15.1; now the fade (sanitized() turns it into Fade).
     Blur,
 }
 
@@ -384,6 +385,9 @@ impl Config {
             }
         }
         self.ai_usage.providers = providers;
+        if self.dock.shelf == ShelfStyle::Blur {
+            self.dock.shelf = ShelfStyle::Fade;
+        }
         if self.ai_usage.island_window != "week" {
             self.ai_usage.island_window = "short".into();
         }
@@ -535,6 +539,14 @@ mod tests {
         let c = c.sanitized();
         assert_eq!(c.ai_usage.providers, ["codex", "claude"]);
         assert_eq!(c.ai_usage.island_window, "short");
+    }
+
+    #[test]
+    fn old_blur_shelf_becomes_the_fade() {
+        let c: Config = serde_json::from_str(r#"{"dock":{"shelf":"blur"}}"#).unwrap();
+        assert_eq!(c.sanitized().dock.shelf, ShelfStyle::Fade);
+        let off: Config = serde_json::from_str(r#"{"dock":{"shelf":"off"}}"#).unwrap();
+        assert_eq!(off.sanitized().dock.shelf, ShelfStyle::Off);
     }
 
     #[test]

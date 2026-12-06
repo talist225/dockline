@@ -414,7 +414,6 @@ pub fn reapply_materials() {
         }
     }
     super::popup::apply_material(&cfg);
-    super::shelf::reapply_material();
 }
 
 /// "acrylic" when Windows blur is active behind the top bars.
@@ -489,9 +488,6 @@ pub fn on_config_changed(previous: &Config, next: &Config) {
         || previous.theme.appearance != next.theme.appearance
         || previous.top_bar.style != next.top_bar.style
         || previous.top_bar.mode != next.top_bar.mode;
-    if previous.theme.appearance != next.theme.appearance {
-        super::shelf::reapply_material();
-    }
     if material_changed {
         if let Some(app) = APP.get() {
             let tops: Vec<String> = BARS

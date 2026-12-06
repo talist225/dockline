@@ -40,6 +40,7 @@ export type ThemeStyle = "glass" | "minimal" | "pro";
 export type Appearance = "dark" | "light" | "auto";
 export type AccentSource = "custom" | "windows";
 export type BarStyle = "strip" | "islands";
+/** "blur" was in 0.15.0-0.15.1; it now shows the fade. */
 export type ShelfStyle = "fade" | "blur" | "off";
 
 export type Config = {

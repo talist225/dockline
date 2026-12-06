@@ -374,20 +374,17 @@ export default function Settings({ config: live }: { config: Config }) {
             <Row
               label="הרצועה שליד ה-dock"
               hint={
-                config.dock.shelf === "blur"
-                  ? "זכוכית מטושטשת לכל רוחב המסך, עם דעיכה מקצה המסך והילה מתחת ל-dock"
-                  : config.dock.shelf === "off"
-                    ? "רואים את הרקע של שולחן העבודה כמו שהוא"
-                    : "דעיכה עמוקה מקצה המסך, עם הילה מתחת ל-dock"
+                config.dock.shelf === "off"
+                  ? "רואים את הרקע של שולחן העבודה כמו שהוא"
+                  : "דעיכה נקייה: כהה בקצה המסך ושקופה לגמרי איפה שהחלונות נגמרים"
               }
             >
               <Segmented<ShelfStyle>
                 label="מה ממלא את הרצועה שליד ה-dock"
-                value={config.dock.shelf ?? "fade"}
+                value={config.dock.shelf === "off" ? "off" : "fade"}
                 onChange={(shelf) => dock({ shelf })}
                 options={[
                   { value: "fade", label: "דעיכה" },
-                  { value: "blur", label: "טשטוש ודעיכה" },
                   { value: "off", label: "בלי" },
                 ]}
               />

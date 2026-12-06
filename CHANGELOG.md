@@ -2,6 +2,11 @@
 
 All notable changes to Dockline. Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.15.2
+
+### Changed
+- The strip beside the dock is now one clean fade: dark at the screen edge, fully clear where the windows end, with no blur, glow or line. "Blur" is gone from Settings; setups that had it get the fade.
+
 ## 0.15.1
 
 ### Changed
