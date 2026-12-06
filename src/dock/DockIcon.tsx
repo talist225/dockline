@@ -2,7 +2,7 @@ import type { DragEvent, MouseEvent, WheelEvent } from "react";
 import { Menu } from "@tauri-apps/api/menu";
 import AppIcon from "../widgets/AppIcon";
 import { snapPx, useAppMeta } from "../lib/hooks";
-import { native } from "../lib/native";
+import { native, type AppVolume } from "../lib/native";
 import type { DockItem } from "./useDockItems";
 import { closePopup, hoverEnd, hoverStart, showFolder } from "./previewHover";
 
@@ -73,6 +73,17 @@ function anchorOf(event: MouseEvent): number {
   return box.left + box.width / 2;
 }
 
+/** Ctrl+wheel steps (points of volume). */
+const VOLUME_STEP = 4;
+/** Ctrl+wheel steps not sent yet, per app; and apps with a change on its way. */
+const pendingVolume = new Map<string, number>();
+const sendingVolume = new Set<string>();
+
+function volumeLabel(name: string, volume: AppVolume | null): string {
+  if (!volume) return `אין צליל מ-${name} כרגע`;
+  return volume.muted ? `${name} · מושתק` : `${name} · ${volume.level}%`;
+}
+
 /** Hover a pinned app that isn't running: its name shows after a beat. */
 const LABEL_DELAY = 350;
 let labelTimer = 0;
@@ -136,9 +147,37 @@ export default function DockIcon({
 
   // Wheel over an app: step through its windows (one window: up shows it,
   // down minimizes it).
+  // Ctrl+wheel: this app's own volume, as in Windows' Volume Mixer. Steps
+  // add up while a change is on its way, so a fast scroll is never lost.
+  const nudgeAppVolume = (event: WheelEvent) => {
+    const key = item.key;
+    const anchor = anchorOf(event);
+    pendingVolume.set(key, (pendingVolume.get(key) ?? 0) + (event.deltaY < 0 ? VOLUME_STEP : -VOLUME_STEP));
+    const send = () => {
+      const delta = pendingVolume.get(key) ?? 0;
+      pendingVolume.delete(key);
+      if (!delta) {
+        sendingVolume.delete(key);
+        return;
+      }
+      sendingVolume.add(key);
+      native
+        .nudgeAppVolume(item.exe, item.windows.map((w) => w.hwnd), delta)
+        .then((volume) => native.popupLabel(anchor, volumeLabel(name, volume)))
+        .catch(() => {})
+        .finally(send);
+    };
+    if (!sendingVolume.has(key)) send();
+  };
+
   const onWheel = (event: WheelEvent) => {
     const { windows } = item;
-    if (item.kind !== "app" || windows.length === 0) return;
+    if (item.kind !== "app") return;
+    if (event.ctrlKey) {
+      if (item.exe || windows.length > 0) nudgeAppVolume(event);
+      return;
+    }
+    if (windows.length === 0) return;
     closePopup();
     if (windows.length === 1) {
       const only = windows[0];
@@ -156,6 +195,7 @@ export default function DockIcon({
   const onContextMenu = async (event: MouseEvent) => {
     event.preventDefault();
     event.stopPropagation();
+    const anchor = anchorOf(event);
     closePopup();
     if (item.kind === "folder" && item.folder) {
       const id = item.folder.id;
@@ -181,11 +221,26 @@ export default function DockIcon({
             { item: "Separator" as const },
           ]
         : [];
+    const hwnds = item.windows.map((w) => w.hwnd);
+    const volume = await native.appVolume(item.exe, hwnds).catch(() => null);
+    const volumeItems = volume
+      ? [
+          {
+            id: "mute",
+            text: volume.muted ? "ביטול השתקה" : `השתקה (עוצמה ${volume.level}%)`,
+            action: () =>
+              void native.setAppMute(item.exe, hwnds, !volume.muted).then((next) => native.popupLabel(anchor, volumeLabel(name, next))),
+          },
+          { id: "volume-hint", text: "Ctrl + גלגלת משנה את העוצמה", enabled: false },
+          { item: "Separator" as const },
+        ]
+      : [];
     const menu = await Menu.new({
       items: [
         { id: "name", text: name, enabled: false },
         { item: "Separator" },
         ...windowItems,
+        ...volumeItems,
         { id: "new", text: "חלון חדש", enabled: Boolean(item.exe), action: () => void native.launch(item.exe) },
         {
           id: "pin",

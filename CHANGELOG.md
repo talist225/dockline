@@ -2,6 +2,12 @@
 
 All notable changes to Dockline. Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.17.0
+
+### Added
+- Per-app volume from the dock: Ctrl + mouse wheel over an app's icon raises or lowers that app's volume only, as in Windows' Volume Mixer, and its name and level show above the icon. It covers every output device and the helper processes an app plays sound from (browsers, the new Teams and other WebView2 apps).
+- Right-clicking an app that is playing sound offers "Mute" (with its current level) or "Unmute".
+
 ## 0.16.0
 
 ### Added

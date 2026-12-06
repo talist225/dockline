@@ -5,6 +5,7 @@
 mod actions;
 mod activity;
 mod ai_usage;
+mod app_volume;
 mod app_ids;
 mod appbar;
 mod autostart;

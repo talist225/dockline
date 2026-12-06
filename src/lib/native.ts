@@ -77,6 +77,9 @@ export type Activity = {
   copied: "text" | "image" | "files" | "other" | null;
 };
 
+/** One app's volume, as in Windows' Volume Mixer. */
+export type AppVolume = { level: number; muted: boolean };
+
 export type TrayIcon = {
   /** For clicks, this session only. */
   id: string;
@@ -143,6 +146,12 @@ export const native = {
   getAiUsage: () => invoke<AiUsageSnapshot>("get_ai_usage"),
   refreshAiUsage: () => invoke<void>("refresh_ai_usage"),
   getActivity: () => invoke<Activity>("get_activity"),
+  /** null while the app plays nothing. */
+  appVolume: (exe: string, hwnds: number[]) => invoke<AppVolume | null>("app_volume", { exe, hwnds }),
+  nudgeAppVolume: (exe: string, hwnds: number[], delta: number) =>
+    invoke<AppVolume | null>("nudge_app_volume", { exe, hwnds, delta }),
+  setAppMute: (exe: string, hwnds: number[], muted: boolean) =>
+    invoke<AppVolume | null>("set_app_mute", { exe, hwnds, muted }),
   /** Bring the island back for `ms` if it stepped aside for a window. */
   islandPeek: (ms: number) => invoke<void>("island_peek", { ms }),
   setVolume: (level: number) => invoke<void>("set_volume", { level }),

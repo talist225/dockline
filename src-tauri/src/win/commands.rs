@@ -69,6 +69,22 @@ pub fn set_dock_width(window: WebviewWindow, width: f64) {
     }
 }
 
+/// One app's volume (its exe and its windows), or None while it plays nothing.
+#[tauri::command]
+pub async fn app_volume(exe: String, hwnds: Vec<isize>) -> Option<super::app_volume::AppVolume> {
+    super::app_volume::get(&exe, &hwnds)
+}
+
+#[tauri::command]
+pub async fn nudge_app_volume(exe: String, hwnds: Vec<isize>, delta: i32) -> Option<super::app_volume::AppVolume> {
+    super::app_volume::nudge(&exe, &hwnds, delta.clamp(-100, 100))
+}
+
+#[tauri::command]
+pub async fn set_app_mute(exe: String, hwnds: Vec<isize>, muted: bool) -> Option<super::app_volume::AppVolume> {
+    super::app_volume::set_mute(&exe, &hwnds, muted)
+}
+
 /// Live activity: camera and microphone in use, copies.
 #[tauri::command]
 pub fn get_activity() -> super::activity::Activity {
