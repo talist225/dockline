@@ -172,7 +172,8 @@ pub fn reapply_material() {
 fn set_material(window: &WebviewWindow, blur: bool) {
     if blur {
         let cfg = config::current();
-        let tint = if super::is_light(&cfg) { (246, 245, 250, 120) } else { (16, 17, 20, 100) };
+        // A light tint: the page draws the fade on top of the glass.
+        let tint = if super::is_light(&cfg) { (246, 245, 250, 60) } else { (12, 13, 16, 50) };
         let _ = window_vibrancy::apply_acrylic(window, Some(tint));
     } else {
         let _ = window_vibrancy::clear_acrylic(window);

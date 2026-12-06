@@ -461,68 +461,68 @@ body {
 :root[data-light] .border-white\/\[\.07\] { border-color: rgba(28, 24, 56, 0.08); }
 
 /* ---- the shelf: the strip beside the dock ----
-   Windows keeps this strip free for the dock across the whole edge. A soft
-   fade from the edge (with a faint glow of the accent under the dock), or
-   tinted frosted glass, makes it read as the floor the dock stands on. */
+   Windows keeps this strip free for the dock across the whole edge. A deep
+   fade from the edge, with a glow of the accent under the dock, makes it
+   read as the floor the dock stands on. "blur" puts Windows' frosted glass
+   behind the same fade (shelf.rs), so the wallpaper melts into it. */
 .shelf {
+  --shelf-tone: 7, 8, 10;
+  --shelf-dir: to top;
+  --shelf-glow-at: 50% 100%;
   position: fixed;
   inset: 0;
   pointer-events: none;
 }
+:root[data-edge="top"] .shelf {
+  --shelf-dir: to bottom;
+  --shelf-glow-at: 50% 0%;
+}
+:root[data-light] .shelf {
+  --shelf-tone: 246, 245, 250;
+}
 .shelf[data-style="fade"] {
   background: linear-gradient(
-    to top,
-    rgba(8, 9, 11, 0.8) 0%,
-    rgba(8, 9, 11, 0.52) 38%,
-    rgba(8, 9, 11, 0.18) 76%,
-    rgba(8, 9, 11, 0) 100%
+    var(--shelf-dir),
+    rgba(var(--shelf-tone), 0.94) 0%,
+    rgba(var(--shelf-tone), 0.78) 26%,
+    rgba(var(--shelf-tone), 0.52) 52%,
+    rgba(var(--shelf-tone), 0.24) 78%,
+    rgba(var(--shelf-tone), 0.06) 100%
   );
 }
-.shelf[data-style="fade"]::before {
+/* On glass the fade is lighter: the blur already hides the wallpaper. */
+.shelf[data-style="blur"] {
+  background: linear-gradient(
+    var(--shelf-dir),
+    rgba(var(--shelf-tone), 0.78) 0%,
+    rgba(var(--shelf-tone), 0.56) 34%,
+    rgba(var(--shelf-tone), 0.3) 68%,
+    rgba(var(--shelf-tone), 0.12) 100%
+  );
+}
+.shelf[data-style="fade"]::before,
+.shelf[data-style="blur"]::before {
   content: "";
   position: absolute;
   inset: 0;
   background: radial-gradient(
-    ellipse 36% 130% at 50% 100%,
-    color-mix(in srgb, var(--color-accent) 24%, transparent),
+    ellipse 38% 140% at var(--shelf-glow-at),
+    color-mix(in srgb, var(--color-accent) 26%, transparent),
     transparent 72%
   );
 }
-.shelf[data-style="blur"] {
-  background: linear-gradient(to top, rgba(10, 11, 13, 0.34), rgba(10, 11, 13, 0.1));
-  box-shadow: inset 0 var(--hair) 0 rgba(255, 255, 255, 0.09);
+/* Where the strip meets the windows: a faint line that fades out to the sides. */
+.shelf[data-style="blur"]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: var(--hair);
+  background: linear-gradient(to right, transparent, rgba(255, 255, 255, 0.14) 30%, rgba(255, 255, 255, 0.14) 70%, transparent);
 }
-:root[data-edge="top"] .shelf[data-style="fade"] {
-  background: linear-gradient(
-    to bottom,
-    rgba(8, 9, 11, 0.8) 0%,
-    rgba(8, 9, 11, 0.52) 38%,
-    rgba(8, 9, 11, 0.18) 76%,
-    rgba(8, 9, 11, 0) 100%
-  );
-}
-:root[data-edge="top"] .shelf[data-style="fade"]::before {
-  background: radial-gradient(
-    ellipse 36% 130% at 50% 0%,
-    color-mix(in srgb, var(--color-accent) 24%, transparent),
-    transparent 72%
-  );
-}
-:root[data-edge="top"] .shelf[data-style="blur"] {
-  background: linear-gradient(to bottom, rgba(10, 11, 13, 0.34), rgba(10, 11, 13, 0.1));
-  box-shadow: inset 0 calc(-1 * var(--hair)) 0 rgba(255, 255, 255, 0.09);
-}
-:root[data-light] .shelf[data-style="fade"] {
-  background: linear-gradient(
-    to top,
-    rgba(246, 245, 250, 0.82) 0%,
-    rgba(246, 245, 250, 0.5) 40%,
-    rgba(246, 245, 250, 0) 100%
-  );
-}
-:root[data-light] .shelf[data-style="blur"] {
-  background: linear-gradient(to top, rgba(246, 245, 250, 0.4), rgba(246, 245, 250, 0.12));
-  box-shadow: inset 0 var(--hair) 0 rgba(255, 255, 255, 0.7);
+:root[data-edge="top"] .shelf[data-style="blur"]::after {
+  top: auto;
+  bottom: 0;
 }
 
 /* ---- collapsed handle: the island ----

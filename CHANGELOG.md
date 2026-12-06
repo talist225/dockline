@@ -2,6 +2,11 @@
 
 All notable changes to Dockline. Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.15.1
+
+### Changed
+- The strip beside the dock fades deeper, and "blur" is now blur and fade together: Windows' frosted glass with a lighter tint, the fade from the screen edge on top, a stronger accent glow under the dock, and a faint line where the strip meets the windows that fades out to the sides.
+
 ## 0.15.0
 
 ### Added
