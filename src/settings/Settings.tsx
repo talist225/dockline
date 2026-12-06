@@ -290,7 +290,9 @@ export default function Settings({ config: live }: { config: Config }) {
                 label="הסתרה"
                 hint={
                   (config.topBar.hideMode ?? "overlap") === "overlap"
-                    ? "כשחלון מגיע לראש המסך, הידית מחליקה למעלה ומפנה לו מקום. מניחים את העכבר על קצה המסך והיא חוזרת"
+                    ? config.dock.enabled && config.dock.position === config.topBar.position
+                      ? "כשחלון מוגדל מגיע ל-dock הוא נמצא מתחת לאי, אז האי מפנה לו מקום. מניחים את העכבר על המקום של האי או על ה-dock שמתחתיו והוא חוזר"
+                      : "כשחלון מגיע לראש המסך, הידית מחליקה למעלה ומפנה לו מקום. מניחים את העכבר על קצה המסך והיא חוזרת"
                     : config.topBar.hideMode === "always"
                       ? "הידית מוסתרת עד שמניחים את העכבר על קצה המסך"
                       : "הידית תמיד גלויה, גם מעל חלונות"

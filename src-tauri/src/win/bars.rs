@@ -882,6 +882,33 @@ fn inside(rect: &RECT, p: &POINT, margin: i32) -> bool {
     p.x >= rect.left - margin && p.x < rect.right + margin && p.y >= rect.top - margin && p.y < rect.bottom + margin
 }
 
+/// Where resting the mouse brings a hidden bar back: the screen edge next
+/// to it. An island that floats past the dock doesn't touch that edge (the
+/// dock does), so for it its own spot and the dock below it count too, and
+/// the mouse keeps it there. Over a full-screen app only the edge counts.
+fn reveal_zone(bar: &RECT, edge: BarEdge, floats: bool, monitor: &RECT) -> RECT {
+    let left = (bar.left - 80).max(monitor.left);
+    let right = (bar.right + 80).min(monitor.right);
+    match (edge, floats) {
+        (BarEdge::Bottom, false) => RECT { left, right, top: monitor.bottom - 2, bottom: monitor.bottom },
+        (BarEdge::Top, false) => RECT { left, right, top: monitor.top, bottom: monitor.top + 2 },
+        (BarEdge::Bottom, true) => RECT { left, right, top: bar.top, bottom: monitor.bottom },
+        (BarEdge::Top, true) => RECT { left, right, top: monitor.top, bottom: bar.bottom },
+    }
+}
+
+/// A hidden bar's reveal zone, from its place at rest (not mid-slide).
+fn zone_of(raw: isize, kind: Kind, device: &str, fullscreen: bool, cfg: &Config) -> Option<RECT> {
+    let monitor = monitors::find(device)?;
+    let bar = super::slide::home_of(raw).or_else(|| rect_of(raw))?;
+    let edge = match kind {
+        Kind::Top => cfg.top_bar.position,
+        Kind::Dock => cfg.dock.position,
+    };
+    let floats = kind == Kind::Top && cfg.collapsed() && cfg.stacked() && !fullscreen;
+    Some(reveal_zone(&bar, edge, floats, &monitor.rect))
+}
+
 /// While a full-screen app hides the bars: resting the mouse on the
 /// screen edge next to a bar brings it up over the app (like Windows'
 /// auto-hide taskbar); moving away hides it again. Not when the app hides
@@ -895,12 +922,12 @@ unsafe extern "system" fn on_reveal_tick(_hwnd: HWND, _msg: u32, _id: usize, _ti
     let cursor_visible = unsafe { GetCursorInfo(&mut info) }.is_ok() && info.flags.0 & CURSOR_SHOWING.0 != 0;
     let cfg = config::current();
 
-    let bars: Vec<(isize, String, Kind, String, bool)> = BARS
+    let bars: Vec<(isize, String, Kind, String, bool, bool)> = BARS
         .lock()
         .map(|bars| {
             bars.iter()
                 .filter(|b| b.concealed() && b.hwnd != 0)
-                .map(|b| (b.hwnd, b.label.clone(), b.kind, b.monitor.clone(), b.revealed))
+                .map(|b| (b.hwnd, b.label.clone(), b.kind, b.monitor.clone(), b.revealed, b.fullscreen_hidden))
                 .collect()
         })
         .unwrap_or_default();
@@ -909,9 +936,12 @@ unsafe extern "system" fn on_reveal_tick(_hwnd: HWND, _msg: u32, _id: usize, _ti
     }
 
     // Revealed: keep them while the mouse is on them (or a pop-up is open).
-    let revealed: Vec<&(isize, String, Kind, String, bool)> = bars.iter().filter(|b| b.4).collect();
+    let revealed: Vec<&(isize, String, Kind, String, bool, bool)> = bars.iter().filter(|b| b.4).collect();
     if !revealed.is_empty() {
-        let near = revealed.iter().any(|b| rect_of(b.0).is_some_and(|r| inside(&r, &cursor, 24)));
+        let near = revealed.iter().any(|b| {
+            rect_of(b.0).is_some_and(|r| inside(&r, &cursor, 24))
+                || zone_of(b.0, b.2, &b.3, b.5, &cfg).is_some_and(|zone| inside(&zone, &cursor, 0))
+        });
         let held = BARS.lock().map(|all| peeking(&all)).unwrap_or(false);
         if near || held || super::popup::is_open() {
             AWAY_TICKS.store(0, Ordering::SeqCst);
@@ -932,24 +962,10 @@ unsafe extern "system" fn on_reveal_tick(_hwnd: HWND, _msg: u32, _id: usize, _ti
     }
 
     // Hidden: is the mouse resting on the edge right next to one of them?
-    let hit: Vec<&(isize, String, Kind, String, bool)> = bars
+    let hit: Vec<&(isize, String, Kind, String, bool, bool)> = bars
         .iter()
-        .filter(|(raw, _, kind, device, _)| {
-            let Some(monitor) = monitors::find(device) else { return false };
-            let Some(bar) = rect_of(*raw) else { return false };
-            let m = monitor.rect;
-            if cursor.x < m.left || cursor.x >= m.right || cursor.y < m.top || cursor.y >= m.bottom {
-                return false;
-            }
-            let edge = match kind {
-                Kind::Top => cfg.top_bar.position,
-                Kind::Dock => cfg.dock.position,
-            };
-            let at_edge = match edge {
-                BarEdge::Top => cursor.y <= m.top + 1,
-                BarEdge::Bottom => cursor.y >= m.bottom - 2,
-            };
-            at_edge && cursor.x >= bar.left - 80 && cursor.x < bar.right + 80
+        .filter(|(raw, _, kind, device, _, fullscreen)| {
+            zone_of(*raw, *kind, device, *fullscreen, &cfg).is_some_and(|zone| inside(&zone, &cursor, 0))
         })
         .collect();
     if hit.is_empty() || !cursor_visible {
@@ -998,5 +1014,24 @@ pub fn remove_all() {
         .unwrap_or_default();
     for raw in hwnds {
         appbar::remove(to_hwnd(raw));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::reveal_zone;
+    use crate::config::BarEdge;
+    use windows::Win32::Foundation::RECT;
+
+    #[test]
+    fn a_floating_island_comes_back_from_its_spot_and_the_dock() {
+        let monitor = RECT { left: 0, top: 0, right: 1920, bottom: 1080 };
+        let island = RECT { left: 779, top: 958, right: 1141, bottom: 988 };
+        let edge = reveal_zone(&island, BarEdge::Bottom, false, &monitor);
+        assert_eq!((edge.top, edge.bottom), (1078, 1080));
+        let floating = reveal_zone(&island, BarEdge::Bottom, true, &monitor);
+        assert_eq!((floating.left, floating.top, floating.right, floating.bottom), (699, 958, 1221, 1080));
+        let top = reveal_zone(&RECT { left: 0, top: 92, right: 300, bottom: 122 }, BarEdge::Top, true, &monitor);
+        assert_eq!((top.left, top.top, top.bottom), (0, 0, 122));
     }
 }

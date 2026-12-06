@@ -2,6 +2,11 @@
 
 All notable changes to Dockline. Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.17.1
+
+### Fixed
+- An island on the dock's edge floats just above the dock, so any maximized window was under it and it stepped aside, and the only way back was the very screen edge, under the dock. Now resting the mouse on its spot, or on the dock below it, brings it back, and it stays while the mouse is there. Over a full-screen app only the screen edge brings it up, as before.
+
 ## 0.17.0
 
 ### Added
